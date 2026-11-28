@@ -7,10 +7,15 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 const SettingsSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().trim().min(1).max(100),
   currency: z.enum(["XOF", "USD", "EUR"]).default("XOF"),
-  pixelId: z.string().optional().nullable(),
-  capiToken: z.string().optional().nullable(),
+  pixelId: z
+    .string()
+    .trim()
+    .regex(/^(\d{8,20})?$/, "Pixel ID invalide (chiffres uniquement)")
+    .optional()
+    .nullable(),
+  capiToken: z.string().trim().max(500).optional().nullable(),
 });
 
 export async function getStoreSettings() {

@@ -5,6 +5,7 @@ import { DeleteProductButton } from "@/components/products/delete-product-button
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { redirectDeliveryToOrders } from "@/lib/role-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function EditProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await redirectDeliveryToOrders();
   let context;
   try {
     context = await getCurrentMemberContext();

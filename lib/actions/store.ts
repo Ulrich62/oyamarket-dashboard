@@ -9,7 +9,8 @@ export async function createStore(name: string) {
   const session = await auth();
   if (!session?.user) return { error: "Non autorisé" };
   
-  if (!name.trim()) return { error: "Le nom est requis" };
+  if (typeof name !== "string" || !name.trim()) return { error: "Le nom est requis" };
+  if (name.trim().length > 100) return { error: "Nom trop long (100 caractères max)" };
 
   try {
     const store = await prisma.store.create({

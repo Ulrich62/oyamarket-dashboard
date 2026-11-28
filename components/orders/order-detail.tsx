@@ -26,7 +26,10 @@ export interface DeliveryAgentItem {
 }
 
 type OrderWithItems = Order & {
-  items: (OrderItem & { product: Product; pack?: ProductPack | null })[];
+  items: (OrderItem & {
+    product: Pick<Product, "id" | "name" | "imageUrl" | "price" | "slug">;
+    pack?: ProductPack | null;
+  })[];
 };
 
 interface OrderDetailProps {
@@ -147,11 +150,15 @@ export function OrderDetail({
   const confirmDeleteOrder = () => {
     startDeleteTransition(async () => {
       try {
-        await deleteOrder(order.id);
+        const res = await deleteOrder(order.id);
+        if ("error" in res && res.error) {
+          toast.error(res.error);
+          return;
+        }
         toast.success("Commande supprimée avec succès");
         router.push("/orders");
-      } catch (err: any) {
-        toast.error(err.message || "Erreur lors de la suppression de la commande");
+      } catch {
+        toast.error("Erreur lors de la suppression de la commande");
       }
     });
   };

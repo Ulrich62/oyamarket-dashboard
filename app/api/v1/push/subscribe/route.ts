@@ -2,24 +2,47 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { getSessionStoreId, unauthorizedResponse } from "@/lib/api-auth";
+import { requireRole } from "@/lib/actions/store-context";
+
+// Only real browser push services may be registered (blocks SSRF via webpush.sendNotification)
+const PUSH_HOSTS = [
+  /^fcm\.googleapis\.com$/,
+  /^updates\.push\.services\.mozilla\.com$/,
+  /^[a-z0-9.-]+\.notify\.windows\.com$/,
+  /^web\.push\.apple\.com$/,
+];
+
+function isPushServiceUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && PUSH_HOSTS.some((re) => re.test(url.hostname));
+  } catch {
+    return false;
+  }
+}
 
 // Dashboard-only route: same-origin, authenticated. storeId comes from the session.
 
 const SubscribeSchema = z.object({
   storeId: z.string().optional(), // ignored, kept for backward compatibility with the client
   subscription: z.object({
-    endpoint: z.string().url("endpoint URL valide requis"),
+    endpoint: z.string().max(1000).refine(isPushServiceUrl, "Service push non reconnu"),
     keys: z.object({
-      p256dh: z.string().min(1, "Clé p256dh requise"),
-      auth: z.string().min(1, "Clé auth requise"),
+      p256dh: z.string().min(1, "Clé p256dh requise").max(200),
+      auth: z.string().min(1, "Clé auth requise").max(100),
     }),
   }),
-  userAgent: z.string().optional(),
+  userAgent: z.string().max(500).optional(),
 });
 
 export async function POST(req: NextRequest) {
-  const storeId = await getSessionStoreId();
-  if (!storeId) return unauthorizedResponse();
+  // New-order pushes contain customer data: confirmation team only
+  let storeId: string;
+  try {
+    storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
+  } catch {
+    return unauthorizedResponse();
+  }
 
   try {
     const body = await req.json();
@@ -27,7 +50,7 @@ export async function POST(req: NextRequest) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Données invalides", details: parsed.error.flatten().fieldErrors },
+        { error: "Données invalides" },
         { status: 422 }
       );
     }

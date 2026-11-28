@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import { NewOrderForm } from "@/components/orders/new-order-form";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { redirectDeliveryToOrders } from "@/lib/role-guard";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewOrderPage() {
+  await redirectDeliveryToOrders();
   let context;
   try {
     context = await getCurrentMemberContext();

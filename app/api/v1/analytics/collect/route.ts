@@ -1,59 +1,56 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { publicCorsHeaders } from "@/lib/cors";
 
 function getCorsHeaders(req: NextRequest) {
-  const origin = req.headers.get("origin");
-  const headers: Record<string, string> = {
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  };
-
-  if (origin) {
-    headers["Access-Control-Allow-Origin"] = origin;
-    headers["Access-Control-Allow-Credentials"] = "true";
-  } else {
-    headers["Access-Control-Allow-Origin"] = "*";
-  }
-
-  return headers;
+  return publicCorsHeaders(req, "POST, OPTIONS");
 }
 
 export async function OPTIONS(req: NextRequest) {
   return new NextResponse(null, { status: 200, headers: getCorsHeaders(req) });
 }
 
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_PAYLOAD_CHARS = 2000;
+
 const EventItemSchema = z.object({
-  type: z.string().trim().min(1),
-  payload: z.any().optional(),
+  type: z.string().trim().min(1).max(50),
+  payload: z
+    .unknown()
+    .optional()
+    .refine((v) => v === undefined || JSON.stringify(v).length <= MAX_PAYLOAD_CHARS, "payload trop volumineux"),
   ts: z.number().optional(),
 });
 
+const s = (max: number) => z.string().max(max).optional().nullable();
+
 const CollectBatchSchema = z.object({
-  storeId: z.string().trim().min(1),
-  visitorId: z.string().trim().min(1),
-  sessionId: z.string().trim().min(1),
-  device: z.string().optional().nullable(),
-  browser: z.string().optional().nullable(),
-  networkType: z.string().optional().nullable(),
-  screenSize: z.string().optional().nullable(),
-  fbclid: z.string().optional().nullable(),
-  utmSource: z.string().optional().nullable(),
-  utmCampaign: z.string().optional().nullable(),
-  utmContent: z.string().optional().nullable(),
-  path: z.string().optional().nullable(),
-  slug: z.string().optional().nullable(),
-  maxScrollDepth: z.number().int().nonnegative().optional().nullable(),
-  durationSeconds: z.number().int().nonnegative().optional().nullable(),
-  activeSection: z.string().optional().nullable(),
-  selectedPack: z.string().optional().nullable(),
+  storeId: z.string().trim().min(1).max(100),
+  visitorId: z.string().trim().min(1).max(100),
+  sessionId: z.string().trim().min(1).max(100),
+  device: s(50),
+  browser: s(100),
+  networkType: s(50),
+  screenSize: s(50),
+  fbclid: s(500),
+  utmSource: s(200),
+  utmCampaign: s(200),
+  utmContent: s(200),
+  path: s(500),
+  slug: s(200),
+  maxScrollDepth: z.number().int().nonnegative().max(100).optional().nullable(),
+  durationSeconds: z.number().int().nonnegative().max(24 * 3600).optional().nullable(),
+  activeSection: s(100),
+  selectedPack: s(200),
   formStarted: z.boolean().optional().nullable(),
-  lastFieldTouched: z.string().optional().nullable(),
+  lastFieldTouched: s(100),
   hasOrdered: z.boolean().optional().nullable(),
   hasWhatsApp: z.boolean().optional().nullable(),
   hasRageClick: z.boolean().optional().nullable(),
-  orderId: z.string().optional().nullable(),
-  events: z.array(EventItemSchema).optional().nullable(),
+  orderId: s(100),
+  events: z.array(EventItemSchema).max(50).optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -64,6 +61,9 @@ export async function POST(req: NextRequest) {
     rawText = await req.text();
     if (!rawText) {
       return NextResponse.json({ success: true, empty: true }, { headers: corsHeaders });
+    }
+    if (rawText.length > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: "Payload trop volumineux" }, { status: 413, headers: corsHeaders });
     }
   } catch {
     return NextResponse.json({ error: "Corps de requête illisible" }, { status: 400, headers: corsHeaders });
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
   const parsed = CollectBatchSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Payload invalide", details: parsed.error.flatten() },
+      { error: "Payload invalide" },
       { status: 422, headers: corsHeaders }
     );
   }
@@ -87,9 +87,14 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
 
   try {
-    // 1. Upsert la session utilisateur
-    const existingSession = await prisma.userSession.findUnique({
-      where: { id: data.sessionId },
+    const storeExists = await prisma.store.findUnique({ where: { id: data.storeId }, select: { id: true } });
+    if (!storeExists) {
+      return NextResponse.json({ error: "Boutique introuvable" }, { status: 404, headers: corsHeaders });
+    }
+
+    // 1. Upsert la session utilisateur (scopée boutique + visiteur : un tiers ne peut pas écraser une session)
+    const existingSession = await prisma.userSession.findFirst({
+      where: { id: data.sessionId, storeId: data.storeId, visitorId: data.visitorId },
       select: {
         id: true,
         maxScrollDepth: true,
@@ -119,6 +124,10 @@ export async function POST(req: NextRequest) {
         },
       });
     } else {
+      const taken = await prisma.userSession.findUnique({ where: { id: data.sessionId }, select: { id: true } });
+      if (taken) {
+        return NextResponse.json({ error: "Session invalide" }, { status: 409, headers: corsHeaders });
+      }
       await prisma.userSession.create({
         data: {
           id: data.sessionId,
@@ -154,14 +163,18 @@ export async function POST(req: NextRequest) {
         data: data.events.map((ev) => ({
           sessionId: data.sessionId,
           eventType: ev.type,
-          payload: ev.payload ? ev.payload : null,
+          payload: ev.payload ? (ev.payload as Prisma.InputJsonValue) : Prisma.DbNull,
           timestamp: ev.ts ? new Date(ev.ts) : new Date(),
         })),
       });
     }
 
     return NextResponse.json({ success: true }, { status: 200, headers: corsHeaders });
-  } catch (err: any) {
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      // Two beacons of a new session raced: the other one created it
+      return NextResponse.json({ success: true, raced: true }, { status: 200, headers: corsHeaders });
+    }
     console.error("[Analytics Collect API] Error:", err);
     return NextResponse.json(
       { error: "Erreur serveur lors de la collecte" },

@@ -100,7 +100,13 @@ export async function requireRole(allowed: Role[]) {
 
 export async function switchStore(storeId: string) {
   const cookieStore = await cookies();
-  cookieStore.set("store_id", storeId, { path: "/", secure: true, sameSite: "lax" });
+  cookieStore.set("store_id", storeId, {
+    path: "/",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 90,
+  });
 }
 
 export async function getUserStores() {

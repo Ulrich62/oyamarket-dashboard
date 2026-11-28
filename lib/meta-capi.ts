@@ -1,7 +1,41 @@
-"use server";
-
+// Server-only module (NOT a server action): these helpers must never be callable from the client.
+import "server-only";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/auth";
+
+const GRAPH_API = "https://graph.facebook.com/v19.0";
+const PIXEL_ID_RE = /^\d{8,20}$/;
+
+/** Posts events to Meta CAPI. The token goes in the body, never in the URL (logs). */
+async function postEvents(
+  pixelId: string,
+  capiToken: string,
+  events: unknown[],
+  label: string
+): Promise<{ ok: true; json: unknown } | { ok: false; error: string }> {
+  if (!PIXEL_ID_RE.test(pixelId)) return { ok: false, error: "Pixel ID invalide" };
+  try {
+    const res = await fetch(`${GRAPH_API}/${pixelId}/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        data: events,
+        access_token: capiToken,
+        test_event_code: process.env.META_CAPI_TEST_CODE ?? undefined,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = (json as { error?: { message?: string; code?: number } }).error;
+      console.error(`[META CAPI ${label}] Error`, res.status, err?.code, err?.message);
+      return { ok: false, error: "Erreur Meta CAPI" };
+    }
+    return { ok: true, json };
+  } catch (err) {
+    console.error(`[META CAPI ${label}] Network error:`, (err as Error).message);
+    return { ok: false, error: "Erreur réseau lors de l'envoi CAPI" };
+  }
+}
 
 export interface SendMetaCapiLeadParams {
   storeId?: string;
@@ -26,21 +60,21 @@ export interface SendMetaCapiLeadParams {
 export interface MetaCapiResult {
   success?: boolean;
   eventId?: string;
-  response?: any;
+  response?: unknown;
   error?: string;
 }
 
 async function getStorePixelConfig(storeId: string) {
   return prisma.store.findUnique({
     where: { id: storeId },
-    select: { pixelId: true, capiToken: true },
+    select: { pixelId: true, capiToken: true, currency: true },
   });
 }
 
 /**
  * Hash SHA-256 standard Meta CAPI (chaîne nettoyée en minuscules sans espaces superflus)
  */
-export async function hashSHA256(text: string): Promise<string> {
+async function hashSHA256(text: string): Promise<string> {
   const encoder = new TextEncoder();
   const data = encoder.encode(text.trim().toLowerCase());
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
@@ -110,7 +144,7 @@ function cleanCity(city?: string | null): string {
 /**
  * Construit l'objet user_data standardisé pour maximiser l'Event Match Quality (EMQ) Meta
  */
-export async function buildUserData(data: {
+async function buildUserData(data: {
   customerPhone?: string | null;
   customerName?: string | null;
   customerCity?: string | null;
@@ -119,7 +153,7 @@ export async function buildUserData(data: {
   clientIp?: string | null;
   clientUserAgent?: string | null;
 }) {
-  const userData: Record<string, any> = {};
+  const userData: Record<string, unknown> = {};
 
   if (data.customerPhone) {
     const norm = normalizePhone(data.customerPhone);
@@ -185,48 +219,25 @@ export async function sendMetaCapiLead(params: SendMetaCapiLeadParams): Promise<
     clientUserAgent: params.clientUserAgent,
   });
 
-  const payload = {
-    data: [
-      {
-        event_name: "Lead",
-        event_time: Math.floor(Date.now() / 1000),
-        event_id: params.eventId,
-        event_source_url: params.sourceUrl ?? undefined,
-        action_source: "website",
-        user_data: userData,
-        custom_data: {
-          value: params.totalAmount,
-          currency: params.currency || "XOF",
-          content_name: params.contentName ?? undefined,
-          content_ids: params.contentIds ?? undefined,
-          order_id: params.orderId,
-        },
-      },
-    ],
-    test_event_code: process.env.META_CAPI_TEST_CODE ?? undefined,
+  const event = {
+    event_name: "Lead",
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: params.eventId,
+    event_source_url: params.sourceUrl ?? undefined,
+    action_source: "website",
+    user_data: userData,
+    custom_data: {
+      value: params.totalAmount,
+      currency: params.currency || "XOF",
+      content_name: params.contentName ?? undefined,
+      content_ids: params.contentIds ?? undefined,
+      order_id: params.orderId,
+    },
   };
 
-  try {
-    const res = await fetch(
-      `https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${capiToken}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      }
-    );
-
-    const json = await res.json();
-    if (!res.ok) {
-      console.error("[META CAPI Lead] Error:", json);
-      return { error: json.error?.message ?? "Erreur Meta CAPI" };
-    }
-
-    return { success: true, eventId: params.eventId, response: json };
-  } catch (err: any) {
-    console.error("[META CAPI Lead] Network error:", err);
-    return { error: err.message || "Erreur réseau lors de l'envoi CAPI" };
-  }
+  const result = await postEvents(pixelId, capiToken, [event], "Lead");
+  if (!result.ok) return { error: result.error };
+  return { success: true, eventId: params.eventId, response: result.json };
 }
 
 /**
@@ -234,22 +245,9 @@ export async function sendMetaCapiLead(params: SendMetaCapiLeadParams): Promise<
  * Déclenché UNIQUEMENT quand une commande passe au statut DELIVERED.
  * Attribuable grâce à la fenêtre d'attribution 7 jours clic / 1 jour vue.
  */
-export async function sendMetaCapiPurchase(orderId: string, options?: { storeId?: string }): Promise<MetaCapiResult> {
-  let storeId = options?.storeId;
-
-  if (!storeId) {
-    const session = await auth();
-    if (!session?.user) return { error: "Non autorisé" };
-    const member = await prisma.storeMember.findFirst({
-      where: { userId: session.user.id },
-      select: { storeId: true },
-    });
-    if (!member) return { error: "Boutique introuvable" };
-    storeId = member.storeId;
-  }
-
+export async function sendMetaCapiPurchase(orderId: string, storeId: string): Promise<MetaCapiResult> {
   const [order, config] = await Promise.all([
-    prisma.order.findUnique({
+    prisma.order.findFirst({
       where: { id: orderId, storeId },
       include: {
         items: {
@@ -257,6 +255,7 @@ export async function sendMetaCapiPurchase(orderId: string, options?: { storeId?
             productId: true,
             quantity: true,
             unitPrice: true,
+            price: true,
           },
         },
       },
@@ -280,50 +279,28 @@ export async function sendMetaCapiPurchase(orderId: string, options?: { storeId?
     fbc: order.fbc,
     fbp: order.fbp,
   });
+  if (userData.ph) userData.external_id = userData.ph;
 
-  const payload = {
-    data: [
-      {
-        event_name: "Purchase",
-        event_time: Math.floor(Date.now() / 1000),
-        event_id: eventId,
-        action_source: "website",
-        user_data: userData,
-        custom_data: {
-          value: order.totalAmount,
-          currency: "XOF",
-          order_id: orderId,
-          content_type: "product",
-          contents: order.items.map((i) => ({
-            id: i.productId,
-            quantity: i.quantity,
-            item_price: i.unitPrice,
-          })),
-        },
-      },
-    ],
-    test_event_code: process.env.META_CAPI_TEST_CODE ?? undefined,
+  const event = {
+    event_name: "Purchase",
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: eventId,
+    action_source: "website",
+    user_data: userData,
+    custom_data: {
+      value: order.totalAmount,
+      currency: config.currency || "XOF",
+      order_id: orderId,
+      content_type: "product",
+      contents: order.items.map((i) => ({
+        id: i.productId,
+        quantity: i.quantity,
+        item_price: i.unitPrice || i.price,
+      })),
+    },
   };
 
-  try {
-    const res = await fetch(
-      `https://graph.facebook.com/v19.0/${config.pixelId}/events?access_token=${config.capiToken}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      }
-    );
-
-    const json = await res.json();
-    if (!res.ok) {
-      console.error("[META CAPI Purchase] Error:", json);
-      return { error: json.error?.message ?? "Erreur Meta CAPI" };
-    }
-
-    return { success: true, eventId, response: json };
-  } catch (err: any) {
-    console.error("[META CAPI Purchase] Network error:", err);
-    return { error: err.message || "Erreur réseau lors de l'envoi CAPI" };
-  }
+  const result = await postEvents(config.pixelId, config.capiToken, [event], "Purchase");
+  if (!result.ok) return { error: result.error };
+  return { success: true, eventId, response: result.json };
 }

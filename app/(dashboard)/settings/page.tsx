@@ -4,10 +4,12 @@ import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { redirectDeliveryToOrders } from "@/lib/role-guard";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
+  await redirectDeliveryToOrders();
   let context;
   try {
     context = await getCurrentMemberContext();

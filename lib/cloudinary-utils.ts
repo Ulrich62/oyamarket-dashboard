@@ -40,7 +40,7 @@ export function getVideoPosterUrl(
   }
 
   // If it's a publicId:
-  const cloudName = options.cloudName || "poqm6bs0";
+  const cloudName = options.cloudName || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "poqm6bs0";
   const transformation = startOffset ? `so_${startOffset}/` : "";
   return `https://res.cloudinary.com/${cloudName}/video/upload/${transformation}${videoUrlOrPublicId}.${format}`;
 }

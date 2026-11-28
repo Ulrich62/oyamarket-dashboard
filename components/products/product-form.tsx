@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Input, Textarea } from "@/components/ui/input";
 import { createProduct, updateProduct, deleteProduct } from "@/lib/actions/products";
-import { uploadProductImage } from "@/lib/actions/upload";
+import { directUpload } from "@/lib/direct-upload";
 import { SortableImageGrid } from "@/components/products/sortable-image-grid";
 import { useMediaUploader } from "@/lib/store/use-media-uploader";
 import { getVideoPosterUrl } from "@/lib/cloudinary-utils";
@@ -229,15 +229,19 @@ export function ProductForm({ product }: ProductFormProps) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!file.type.startsWith("image/")) {
+      toast.error("Seules les images sont acceptées.");
+      return;
+    }
     setIsUploading(true);
-    const result = await uploadProductImage(file);
-    setIsUploading(false);
-
-    if ("error" in result) {
-      toast.error(`Erreur upload: ${result.error}`);
-    } else {
+    try {
+      const result = await directUpload(file, "oyamarket/products");
       setImageUrl(result.url);
       toast.success("Image principale mise à jour");
+    } catch (err) {
+      toast.error(`Erreur upload: ${(err as Error).message}`);
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -261,6 +265,8 @@ export function ProductForm({ product }: ProductFormProps) {
       formData.delete("costPrice");
     }
     formData.set("stock", String(stock !== "" ? stock : 100));
+    // Lets the server skip the stock write when unchanged (stock may have moved with orders meanwhile)
+    if (product) formData.set("stockInitial", String(product.stock));
     formData.set("imageUrl", imageUrl || "");
     formData.set("isActive", String(isActive));
     formData.set("isFeatured", String(isFeatured));

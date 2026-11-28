@@ -1,9 +1,15 @@
 import { v2 as cloudinary } from "cloudinary";
 
+// Credentials come from the environment only (never hardcode secrets).
+const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+  console.error("[Cloudinary] Missing CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET");
+}
+
 cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || "poqm6bs0",
-  api_key: process.env.CLOUDINARY_API_KEY || "632735129768113",
-  api_secret: process.env.CLOUDINARY_API_SECRET || "LFHySr21pKN41nzE5g-TBTHE_pw",
+  cloud_name: CLOUDINARY_CLOUD_NAME,
+  api_key: CLOUDINARY_API_KEY,
+  api_secret: CLOUDINARY_API_SECRET,
   secure: true,
 });
 

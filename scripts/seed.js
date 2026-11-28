@@ -6,7 +6,21 @@ const path = require("path");
 const prisma = new PrismaClient();
 const STORE_ID = "cmtxoxqor000112jrigl2lu6w";
 
+function assertSafeToSeed() {
+  const url = process.env.DATABASE_URL || "";
+  const isLocal = /@(localhost|127\.0\.0\.1|db|postgres)(:\d+)?\//.test(url);
+  if (process.env.NODE_ENV === "production" || (!isLocal && process.env.ALLOW_REMOTE_SEED !== "true")) {
+    console.error("⛔ Seed refusé : il efface toutes les données. Base locale uniquement (ou ALLOW_REMOTE_SEED=true en connaissance de cause).");
+    process.exit(1);
+  }
+  if (!process.env.SEED_ADMIN_PASSWORD || process.env.SEED_ADMIN_PASSWORD.length < 12) {
+    console.error("⛔ Définissez SEED_ADMIN_PASSWORD (12 caractères minimum).");
+    process.exit(1);
+  }
+}
+
 async function main() {
+  assertSafeToSeed();
   console.log("🌱 Démarrage du seed complet OyaMarket...");
 
   // 0. Nettoyage des données existantes
@@ -19,7 +33,7 @@ async function main() {
   console.log("🧹 Données précédentes nettoyées.");
 
   // 1. Utilisateurs Administrateurs
-  const hashedPassword = await bcrypt.hash("Oyamarket@2026", 10);
+  const hashedPassword = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD, 10);
   const adminConfigs = [
     { email: "adimiulrich06@gmail.com", name: "Ulrich Adimi (Admin)" },
     { email: "info@denemlabs.com", name: "Admin DenemLabs" },

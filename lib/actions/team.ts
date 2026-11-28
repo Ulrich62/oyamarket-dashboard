@@ -1,6 +1,8 @@
 "use server";
 
-import { requireStoreId, requireAdminStoreId, getCurrentMemberContext } from "@/lib/actions/store-context";
+import { randomBytes } from "node:crypto";
+
+import { requireStoreId, requireAdminStoreId, getCurrentMemberContext, requireRole } from "@/lib/actions/store-context";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
@@ -12,11 +14,11 @@ const InviteMemberSchema = z.object({
   email: z.string().email("Adresse email invalide"),
   phone: z.string().optional().nullable(),
   role: z.nativeEnum(Role),
-  password: z.string().min(6, "Le mot de passe doit comporter au moins 6 caractères").optional().nullable(),
+  password: z.string().min(10, "Le mot de passe doit comporter au moins 10 caractères").max(200).optional().nullable().or(z.literal("")),
 });
 
 export async function getTeamMembers() {
-  const storeId = await requireStoreId();
+  const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
   return prisma.storeMember.findMany({
     where: { storeId },
     include: {
@@ -111,16 +113,7 @@ export async function inviteMember(rawData: {
       return { error: "Cet utilisateur est déjà membre de cette boutique." };
     }
 
-    // Si le profil n'a pas encore de téléphone ou nom, le mettre à jour
-    if ((!user.name && name) || (!user.phone && phone)) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          ...(name && !user.name ? { name } : {}),
-          ...(phone && !user.phone ? { phone } : {}),
-        },
-      });
-    }
+    // Le profil d'un compte existant appartient à son titulaire : on ne le modifie pas ici.
 
     // Attacher l'utilisateur existant à cette boutique
     await prisma.storeMember.create({
@@ -143,7 +136,7 @@ export async function inviteMember(rawData: {
   // Création d'un nouvel utilisateur
   temporaryPassword =
     parsed.data.password ||
-    `Oya${Math.floor(100000 + Math.random() * 900000)}!`;
+    `Oya-${randomBytes(9).toString("base64url")}`;
   const hashedPassword = await bcrypt.hash(temporaryPassword, 10);
 
   user = await prisma.user.create({

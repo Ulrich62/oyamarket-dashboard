@@ -1,33 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireRole } from "@/lib/actions/store-context";
 import { prisma } from "@/lib/prisma";
 import { subDays, startOfDay } from "date-fns";
 
 export const dynamic = "force-dynamic";
 
+const MAX_EXPORT_SESSIONS = 5000;
+
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  // storeId always comes from the session + verified store cookie, never from the query
+  let storeId: string;
+  try {
+    storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
+  } catch {
     return new NextResponse("Non autorisé. Veuillez vous connecter au dashboard.", { status: 401 });
   }
 
   const { searchParams } = new URL(req.url);
   const format = (searchParams.get("format") || "json").toLowerCase();
   const period = searchParams.get("period") || "30d";
-  const customStoreId = searchParams.get("storeId");
-
-  // Identifier le storeId de l'utilisateur
-  let storeId = customStoreId;
-  if (!storeId) {
-    const member = await prisma.storeMember.findFirst({
-      where: { userId: session.user.id },
-      select: { storeId: true },
-    });
-    if (!member) {
-      return new NextResponse("Aucune boutique trouvée.", { status: 404 });
-    }
-    storeId = member.storeId;
-  }
 
   // Période
   let since: Date | undefined;
@@ -49,6 +40,7 @@ export async function GET(req: NextRequest) {
       },
     },
     orderBy: { createdAt: "desc" },
+    take: MAX_EXPORT_SESSIONS,
   });
 
   const timestampStr = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
