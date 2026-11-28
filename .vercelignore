@@ -1,0 +1,11 @@
+.env*
+!.env.example
+.next
+node_modules
+screenshots
+oyamarket-tmp
+tsconfig.tsbuildinfo
+.devin
+.cursor
+.claude
+.agents

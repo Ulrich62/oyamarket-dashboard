@@ -1,29 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { getSessionStoreId, unauthorizedResponse } from "@/lib/api-auth";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, PATCH, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 200, headers: corsHeaders });
-}
+// Dashboard-only route: same-origin, authenticated. storeId comes from the session.
 
 export async function GET(req: NextRequest) {
+  const storeId = await getSessionStoreId();
+  if (!storeId) return unauthorizedResponse();
+
   try {
     const { searchParams } = new URL(req.url);
-    const storeId = searchParams.get("storeId");
     const limit = Math.min(parseInt(searchParams.get("limit") || "20", 10), 50);
-
-    if (!storeId) {
-      return NextResponse.json(
-        { error: "storeId requis" },
-        { status: 400, headers: corsHeaders }
-      );
-    }
 
     const [notifications, unreadCount] = await Promise.all([
       prisma.notification.findMany({
@@ -38,24 +26,27 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(
       { notifications, unreadCount },
-      { status: 200, headers: corsHeaders }
+      { status: 200 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("[Notifications GET] Error:", error);
     return NextResponse.json(
       { error: "Échec de récupération des notifications" },
-      { status: 500, headers: corsHeaders }
+      { status: 500 }
     );
   }
 }
 
 const PatchSchema = z.object({
   id: z.string().optional(),
-  storeId: z.string().optional(),
+  storeId: z.string().optional(), // ignored: the session store is used
   markAll: z.boolean().optional(),
 });
 
 export async function PATCH(req: NextRequest) {
+  const storeId = await getSessionStoreId();
+  if (!storeId) return unauthorizedResponse();
+
   try {
     const body = await req.json();
     const parsed = PatchSchema.safeParse(body);
@@ -63,43 +54,46 @@ export async function PATCH(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Corps de requête invalide" },
-        { status: 422, headers: corsHeaders }
+        { status: 422 }
       );
     }
 
-    const { id, storeId, markAll } = parsed.data;
+    const { id, markAll } = parsed.data;
 
-    if (markAll && storeId) {
+    if (markAll) {
       await prisma.notification.updateMany({
         where: { storeId, isRead: false },
         data: { isRead: true },
       });
       return NextResponse.json(
         { success: true, message: "Toutes les notifications ont été marquées comme lues" },
-        { status: 200, headers: corsHeaders }
+        { status: 200 }
       );
     }
 
     if (id) {
-      const updated = await prisma.notification.update({
-        where: { id },
+      const updated = await prisma.notification.updateMany({
+        where: { id, storeId },
         data: { isRead: true },
       });
+      if (updated.count === 0) {
+        return NextResponse.json({ error: "Notification introuvable" }, { status: 404 });
+      }
       return NextResponse.json(
-        { success: true, notification: updated },
-        { status: 200, headers: corsHeaders }
+        { success: true },
+        { status: 200 }
       );
     }
 
     return NextResponse.json(
-      { error: "Soit id soit markAll avec storeId requis" },
-      { status: 400, headers: corsHeaders }
+      { error: "Soit id soit markAll requis" },
+      { status: 400 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("[Notifications PATCH] Error:", error);
     return NextResponse.json(
       { error: "Échec de la mise à jour des notifications" },
-      { status: 500, headers: corsHeaders }
+      { status: 500 }
     );
   }
 }

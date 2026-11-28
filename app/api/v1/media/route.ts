@@ -1,31 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getSessionStoreId, unauthorizedResponse } from "@/lib/api-auth";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 200, headers: corsHeaders });
-}
-
+// Dashboard-only route: same-origin, authenticated. storeId comes from the session.
 export async function GET(req: NextRequest) {
+  const storeId = await getSessionStoreId();
+  if (!storeId) return unauthorizedResponse();
+
   try {
     const { searchParams } = new URL(req.url);
     const resourceType = searchParams.get("resourceType");
     const query = searchParams.get("query")?.trim() || "";
-    let storeId = searchParams.get("storeId") || req.cookies.get("store_id")?.value;
 
-    if (!storeId) {
-      const firstStore = await prisma.store.findFirst({ select: { id: true } });
-      storeId = firstStore?.id || "cmtxoxqor000112jrigl2lu6w";
-    }
-
-    const where: any = {
-      storeId,
-    };
+    const where: Prisma.MediaWhereInput = { storeId };
 
     if (resourceType && resourceType !== "ALL") {
       where.resourceType = resourceType;
@@ -45,19 +33,12 @@ export async function GET(req: NextRequest) {
       take: 200,
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-        medias,
-        total: medias.length,
-      },
-      { headers: corsHeaders }
-    );
-  } catch (error: any) {
+    return NextResponse.json({ success: true, medias, total: medias.length });
+  } catch (error) {
     console.error("Erreur lors de la récupération des médias:", error);
     return NextResponse.json(
       { error: "Impossible de récupérer les médias." },
-      { status: 500, headers: corsHeaders }
+      { status: 500 }
     );
   }
 }

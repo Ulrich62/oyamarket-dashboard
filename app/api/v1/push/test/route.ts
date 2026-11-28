@@ -1,35 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { sendPushToStore } from "@/lib/push";
-import { z } from "zod";
+import { getSessionStoreId, unauthorizedResponse } from "@/lib/api-auth";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
+// Dashboard-only route: same-origin, authenticated. storeId comes from the session
+// (any storeId in the body is ignored).
+export async function POST() {
+  const storeId = await getSessionStoreId();
+  if (!storeId) return unauthorizedResponse();
 
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 200, headers: corsHeaders });
-}
-
-const TestSchema = z.object({
-  storeId: z.string().min(1, "storeId requis"),
-});
-
-export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = TestSchema.safeParse(body);
-
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "storeId requis" },
-        { status: 422, headers: corsHeaders }
-      );
-    }
-
-    const { storeId } = parsed.data;
-
     const result = await sendPushToStore(storeId, {
       title: "🔔 Test Notification Push • OyaMarket",
       body: "Félicitations ! Vos notifications Push sont parfaitement configurées et opérationnelles.",
@@ -45,13 +24,13 @@ export async function POST(req: NextRequest) {
         message: `Notification envoyée (${result.successCount} reçu(s), ${result.failureCount} échec(s))`,
         result,
       },
-      { status: 200, headers: corsHeaders }
+      { status: 200 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("[Push Test] Error:", error);
     return NextResponse.json(
       { error: "Erreur lors du test de notification push" },
-      { status: 500, headers: corsHeaders }
+      { status: 500 }
     );
   }
 }
