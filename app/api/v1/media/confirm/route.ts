@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
   const { publicId, resourceType, name } = parsed.data;
 
-  if (!UPLOAD_FOLDERS.some((f) => publicId.startsWith(`${f}/`))) {
+  if (!UPLOAD_FOLDERS.some((f) => publicId.startsWith(`${f}/${storeId}/`))) {
     return NextResponse.json({ error: "Emplacement non autorisé" }, { status: 400 });
   }
 

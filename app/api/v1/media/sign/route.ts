@@ -4,7 +4,7 @@ import { z } from "zod";
 import { cloudinary } from "@/lib/cloudinary";
 import { requireRole } from "@/lib/actions/store-context";
 import { unauthorizedResponse } from "@/lib/api-auth";
-import { UPLOAD_FOLDERS } from "@/lib/media-upload-config";
+import { ALLOWED_FORMATS, UPLOAD_FOLDERS } from "@/lib/media-upload-config";
 
 /**
  * Signs a direct browser → Cloudinary upload (bypasses Vercel's 4.5 MB body limit).
@@ -17,8 +17,9 @@ const SignSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  let storeId: string;
   try {
-    await requireRole(["ADMIN", "STAFF"]);
+    storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
   } catch {
     return unauthorizedResponse();
   }
@@ -37,7 +38,14 @@ export async function POST(req: NextRequest) {
     .slice(0, 60);
   const publicId = `${base}_${Date.now()}_${randomBytes(4).toString("hex")}`;
   const timestamp = Math.floor(Date.now() / 1000);
-  const params = { folder: parsed.data.folder, public_id: publicId, timestamp };
+  // Each store uploads into its own sub-folder; /confirm only accepts assets from it
+  const allowedFormats = ALLOWED_FORMATS[parsed.data.resourceType].join(",");
+  const params = {
+    folder: `${parsed.data.folder}/${storeId}`,
+    public_id: publicId,
+    timestamp,
+    allowed_formats: allowedFormats,
+  };
   const signature = cloudinary.utils.api_sign_request(params, CLOUDINARY_API_SECRET);
 
   return NextResponse.json({

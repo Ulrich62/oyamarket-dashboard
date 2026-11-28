@@ -12,6 +12,9 @@ const DEFAULT_ORIGINS = [
   "http://localhost:3001",
 ];
 
+// Preview deployments of the storefront project (team-scoped hostname)
+const PREVIEW_ORIGIN = /^https:\/\/oyamarket-[a-z0-9]+-laurins-projects-ba401121\.vercel\.app$/;
+
 function allowedOrigins(): string[] {
   const extra = (process.env.ALLOWED_ORIGINS || "")
     .split(",")
@@ -27,7 +30,7 @@ export function publicCorsHeaders(req: NextRequest, methods = "GET, OPTIONS"): R
     Vary: "Origin",
   };
   const origin = req.headers.get("origin");
-  if (origin && allowedOrigins().includes(origin)) {
+  if (origin && (allowedOrigins().includes(origin) || PREVIEW_ORIGIN.test(origin))) {
     headers["Access-Control-Allow-Origin"] = origin;
   }
   return headers;

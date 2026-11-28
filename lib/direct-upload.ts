@@ -37,6 +37,7 @@ export async function directUpload(
   form.append("signature", String(sign.signature));
   form.append("folder", String(sign.folder));
   form.append("public_id", String(sign.public_id));
+  form.append("allowed_formats", String(sign.allowed_formats));
 
   const uploaded = await new Promise<Record<string, unknown>>((resolve, reject) => {
     const xhr = new XMLHttpRequest();

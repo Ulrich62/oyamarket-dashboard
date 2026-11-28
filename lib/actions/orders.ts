@@ -14,6 +14,7 @@ import {
   canTransition,
   stockDelta,
   isEditableStatus,
+  LOCKED_STATUSES,
 } from "@/lib/order-status";
 import { z } from "zod";
 
@@ -29,9 +30,15 @@ const DELIVERY_ALLOWED_STATUSES: OrderStatus[] = [
 type Tx = Prisma.TransactionClient;
 
 /** Units per product held by an order (packs count their physical units). */
-function unitsByProduct(items: { productId: string; unitsCount: number }[]) {
+type StockLine = { productId: string; unitsCount: number; quantity: number; packId: string | null };
+
+function unitsByProduct(items: StockLine[]) {
   const map = new Map<string, number>();
-  for (const it of items) map.set(it.productId, (map.get(it.productId) ?? 0) + it.unitsCount);
+  // Legacy lines (before packs) kept the default unitsCount=1 whatever the quantity
+  for (const it of items) {
+    const units = it.packId ? it.unitsCount : Math.max(it.unitsCount, it.quantity);
+    map.set(it.productId, (map.get(it.productId) ?? 0) + units);
+  }
   return map;
 }
 
@@ -39,7 +46,7 @@ function unitsByProduct(items: { productId: string; unitsCount: number }[]) {
 async function applyStock(
   tx: Tx,
   storeId: string,
-  items: { productId: string; unitsCount: number }[],
+  items: StockLine[],
   direction: -1 | 1
 ) {
   for (const [productId, units] of unitsByProduct(items)) {
@@ -50,7 +57,10 @@ async function applyStock(
   }
 }
 
-/** Prices manual order lines from the DB, exactly like the public endpoint. */
+/**
+ * Prices manual order lines from the DB (packs, units). The confirmation team may
+ * override the unit price (negotiated price, phone order); it must stay positive.
+ */
 async function priceManualItems(
   tx: Tx | typeof prisma,
   storeId: string,
@@ -69,7 +79,11 @@ async function priceManualItems(
   for (const item of items) {
     const r = priceOrderItem(map.get(item.productId)!, item);
     if ("error" in r) return r;
-    priced.push(r);
+    if (item.price !== undefined && item.price > 0 && item.price !== r.unitPrice) {
+      priced.push({ ...r, unitPrice: item.price, totalPrice: item.price * item.quantity });
+    } else {
+      priced.push(r);
+    }
   }
   return priced;
 }
@@ -252,7 +266,7 @@ export async function updateOrderStatus(
         // Delivery agents may only move their own assigned orders
         ...(context.role === "DELIVERY" ? { assignedToId: context.userId } : {}),
       },
-      select: { status: true, items: { select: { productId: true, unitsCount: true } } },
+      select: { status: true, items: { select: { productId: true, unitsCount: true, quantity: true, packId: true } } },
     });
     if (!current) {
       return {
@@ -352,6 +366,12 @@ export async function updateOrder(
       }
       const priced = await priceManualItems(tx, storeId, d.items);
       if ("error" in priced) return priced;
+      // Lock the order in an editable status (a concurrent confirmation makes this fail)
+      const locked = await tx.order.updateMany({
+        where: { id, storeId, status: existing.status },
+        data: { updatedAt: new Date() },
+      });
+      if (locked.count !== 1) return { error: "La commande a été modifiée entre-temps. Rechargez la page." };
       await tx.orderItem.deleteMany({ where: { orderId: id, order: { storeId } } });
       await tx.order.update({
         where: { id },
@@ -408,14 +428,17 @@ export async function assignOrderDelivery(
 }
 
 export async function deleteOrder(id: string) {
-  const { storeId } = await requireRole(["ADMIN", "STAFF"]);
+  const { storeId, role } = await requireRole(["ADMIN", "STAFF"]);
 
   const result = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
       where: { id, storeId },
-      select: { status: true, items: { select: { productId: true, unitsCount: true } } },
+      select: { status: true, items: { select: { productId: true, unitsCount: true, quantity: true, packId: true } } },
     });
     if (!order) return { error: "Commande introuvable." };
+    if (LOCKED_STATUSES.includes(order.status) && role !== "ADMIN") {
+      return { error: "Seul un administrateur peut supprimer une commande livrée ou annulée." };
+    }
     // Units still held by the order go back to stock
     if (stockDelta(order.status, "CANCELED") === 1) await applyStock(tx, storeId, order.items, 1);
     await tx.order.delete({ where: { id } }); // items cascade
