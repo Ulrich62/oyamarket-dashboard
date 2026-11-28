@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { createOrderNotification } from "@/lib/notifications";
 import { sendMetaCapiLead } from "@/lib/actions/meta-capi";
+import { priceOrderItem, type PricedOrderItem } from "@/lib/order-pricing";
 
 function getCorsHeaders(req: NextRequest) {
   const origin = req.headers.get("origin");
@@ -41,7 +42,8 @@ export async function OPTIONS(req: NextRequest) {
  *   eventId?: string,    // Meta event_id for Lead deduplication
  *   fbc?: string,        // Facebook click ID (from _fbc cookie)
  *   fbp?: string,        // Facebook browser ID (from _fbp cookie)
- *   items: [{ productId: string, quantity: number, price: number }]
+ *   items: [{ productId: string, packId?: string, quantity: number, price?: number }]
+ *   (price is only a hint to identify a landingData pack; the charged price comes from the DB)
  * }
  */
 
@@ -115,7 +117,7 @@ export async function POST(req: NextRequest) {
   // Verify all products belong to the store and are active
   const productIds = Array.from(new Set(items.map((i) => i.productId)));
   const products = await prisma.product.findMany({
-    where: { id: { in: productIds }, storeId, isActive: true },
+    where: { id: { in: productIds }, storeId, isActive: true, deletedAt: null },
     include: { packs: true },
   });
   if (products.length !== productIds.length) {
@@ -127,43 +129,15 @@ export async function POST(req: NextRequest) {
 
   const productMap = new Map(products.map((p) => [p.id, p]));
 
-  // Compute items with pack pricing and physical units
-  const computedItems = items.map((item) => {
-    const product = productMap.get(item.productId)!;
-    const selectedPack = item.packId
-      ? product.packs.find((pk) => pk.id === item.packId)
-      : null;
-
-    if (selectedPack) {
-      const unitPrice = selectedPack.price;
-      const quantity = item.quantity;
-      const unitsCount = selectedPack.quantity * quantity;
-      const totalPrice = unitPrice * quantity;
-      return {
-        productId: item.productId,
-        packId: selectedPack.id,
-        packName: selectedPack.name,
-        quantity,
-        unitsCount,
-        unitPrice,
-        totalPrice,
-      };
+  // Prices and physical units are computed server-side only (client price is a pack hint, never trusted)
+  const computedItems: PricedOrderItem[] = [];
+  for (const item of items) {
+    const priced = priceOrderItem(productMap.get(item.productId)!, item);
+    if ("error" in priced) {
+      return NextResponse.json({ error: priced.error }, { status: 400, headers: corsHeaders });
     }
-
-    const unitPrice = item.price !== undefined ? item.price : product.price;
-    const quantity = item.quantity;
-    const unitsCount = quantity;
-    const totalPrice = unitPrice * quantity;
-    return {
-      productId: item.productId,
-      packId: null,
-      packName: null,
-      quantity,
-      unitsCount,
-      unitPrice,
-      totalPrice,
-    };
-  });
+    computedItems.push(priced);
+  }
 
   const totalAmount = computedItems.reduce((sum, item) => sum + item.totalPrice, 0);
 

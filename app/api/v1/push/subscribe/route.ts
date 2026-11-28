@@ -1,19 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { getSessionStoreId, unauthorizedResponse } from "@/lib/api-auth";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 200, headers: corsHeaders });
-}
+// Dashboard-only route: same-origin, authenticated. storeId comes from the session.
 
 const SubscribeSchema = z.object({
-  storeId: z.string().min(1, "storeId requis"),
+  storeId: z.string().optional(), // ignored, kept for backward compatibility with the client
   subscription: z.object({
     endpoint: z.string().url("endpoint URL valide requis"),
     keys: z.object({
@@ -25,6 +18,9 @@ const SubscribeSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const storeId = await getSessionStoreId();
+  if (!storeId) return unauthorizedResponse();
+
   try {
     const body = await req.json();
     const parsed = SubscribeSchema.safeParse(body);
@@ -32,26 +28,12 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Données invalides", details: parsed.error.flatten().fieldErrors },
-        { status: 422, headers: corsHeaders }
+        { status: 422 }
       );
     }
 
-    const { storeId, subscription, userAgent } = parsed.data;
+    const { subscription, userAgent } = parsed.data;
 
-    // Verify store exists
-    const store = await prisma.store.findUnique({
-      where: { id: storeId },
-      select: { id: true },
-    });
-
-    if (!store) {
-      return NextResponse.json(
-        { error: "Boutique introuvable" },
-        { status: 404, headers: corsHeaders }
-      );
-    }
-
-    // Upsert subscription
     const saved = await prisma.pushSubscription.upsert({
       where: { endpoint: subscription.endpoint },
       update: {
@@ -71,13 +53,13 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       { success: true, message: "Abonnement push enregistré", id: saved.id },
-      { status: 201, headers: corsHeaders }
+      { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("[Push Subscribe] Error:", error);
     return NextResponse.json(
       { error: "Échec de l'enregistrement de l'abonnement push" },
-      { status: 500, headers: corsHeaders }
+      { status: 500 }
     );
   }
 }
@@ -87,30 +69,30 @@ const UnsubscribeSchema = z.object({
 });
 
 export async function DELETE(req: NextRequest) {
+  const storeId = await getSessionStoreId();
+  if (!storeId) return unauthorizedResponse();
+
   try {
     const body = await req.json();
     const parsed = UnsubscribeSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Endpoint requis" },
-        { status: 422, headers: corsHeaders }
-      );
+      return NextResponse.json({ error: "Endpoint requis" }, { status: 422 });
     }
 
     await prisma.pushSubscription.deleteMany({
-      where: { endpoint: parsed.data.endpoint },
+      where: { endpoint: parsed.data.endpoint, storeId },
     });
 
     return NextResponse.json(
       { success: true, message: "Abonnement push supprimé" },
-      { status: 200, headers: corsHeaders }
+      { status: 200 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("[Push Unsubscribe] Error:", error);
     return NextResponse.json(
       { error: "Échec de la suppression de l'abonnement push" },
-      { status: 500, headers: corsHeaders }
+      { status: 500 }
     );
   }
 }

@@ -1,44 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { uploadBufferToCloudinary, getVideoPosterUrl } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
+import { getSessionStoreId, unauthorizedResponse } from "@/lib/api-auth";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 200, headers: corsHeaders });
-}
+// Dashboard-only route: same-origin, authenticated. storeId comes from the session.
+const ALLOWED_FOLDER = /^oyamarket(\/[A-Za-z0-9_-]+)*$/;
 
 export async function POST(req: NextRequest) {
+  const storeId = await getSessionStoreId();
+  if (!storeId) return unauthorizedResponse();
+
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
-    let storeId = formData.get("storeId") as string | null;
-    const folder = (formData.get("folder") as string) || "oyamarket/media";
+    const requestedFolder = formData.get("folder");
+    const folder =
+      typeof requestedFolder === "string" && ALLOWED_FOLDER.test(requestedFolder)
+        ? requestedFolder
+        : "oyamarket/media";
 
     if (!file) {
       return NextResponse.json(
         { error: "Aucun fichier fourni." },
-        { status: 400, headers: corsHeaders }
+        { status: 400 }
       );
     }
 
-    // Resolve storeId if missing
-    if (!storeId) {
-      storeId = req.cookies.get("store_id")?.value || null;
-      if (!storeId) {
-        const firstStore = await prisma.store.findFirst({ select: { id: true } });
-        storeId = firstStore?.id || null;
-      }
-    }
-
-    if (!storeId) {
+    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
       return NextResponse.json(
-        { error: "Boutique introuvable pour associer le média." },
-        { status: 400, headers: corsHeaders }
+        { error: "Seules les images et vidéos sont acceptées." },
+        { status: 415 }
       );
     }
 
@@ -88,13 +79,13 @@ export async function POST(req: NextRequest) {
           posterUrl,
         },
       },
-      { status: 201, headers: corsHeaders }
+      { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Erreur lors de l'upload Cloudinary:", error);
     return NextResponse.json(
-      { error: error.message || "Échec de l'upload vers Cloudinary." },
-      { status: 500, headers: corsHeaders }
+      { error: (error instanceof Error && error.message) || "Échec de l'upload vers Cloudinary." },
+      { status: 500 }
     );
   }
 }
