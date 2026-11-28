@@ -2,12 +2,22 @@
 
 import { uploadBufferToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
-import { requireStoreId } from "./store-context";
+import { requireRole } from "./store-context";
 
 export async function uploadProductImage(file: File): Promise<{ url: string } | { error: string }> {
+  let storeId: string;
+  try {
+    storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
+  } catch {
+    return { error: "Non autorisé" };
+  }
+
   try {
     if (!file) {
       return { error: "Aucun fichier fourni." };
+    }
+    if (!file.type.startsWith("image/")) {
+      return { error: "Seules les images sont acceptées." };
     }
 
     const arrayBuffer = await file.arrayBuffer();
@@ -24,7 +34,6 @@ export async function uploadProductImage(file: File): Promise<{ url: string } | 
 
     // Enregistrer le média dans la médiathèque de la boutique si connecté
     try {
-      const storeId = await requireStoreId();
       if (storeId) {
         await prisma.media.create({
           data: {

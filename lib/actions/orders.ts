@@ -1,6 +1,6 @@
 "use server";
 
-import { requireStoreId, getCurrentMemberContext } from "@/lib/actions/store-context";
+import { requireRole, getCurrentMemberContext } from "@/lib/actions/store-context";
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -9,6 +9,13 @@ import { TO_PROCESS_STATUSES } from "@/lib/constants";
 import { z } from "zod";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+const DELIVERY_ALLOWED_STATUSES: OrderStatus[] = [
+  "SHIPPED",
+  "DELIVERED",
+  "FAILED_DELIVERY",
+  "UNREACHABLE",
+];
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
 
@@ -98,7 +105,7 @@ export async function createOrder(data: {
   quartier?: string;
   items: { productId: string; quantity: number; price: number }[];
 }) {
-  const storeId = await requireStoreId();
+  const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
   
   const parsed = OrderSchema.safeParse({ ...data, status: "NEW" });
   if (!parsed.success) {
@@ -138,7 +145,22 @@ export async function updateOrderStatus(
   status: OrderStatus,
   note?: string
 ) {
-  const storeId = await requireStoreId();
+  const context = await getCurrentMemberContext();
+  const storeId = context.storeId;
+
+  // Delivery agents may only move their own assigned orders through delivery statuses
+  if (context.role === "DELIVERY") {
+    if (!DELIVERY_ALLOWED_STATUSES.includes(status)) {
+      return { error: "Ce statut est réservé à l'équipe de confirmation." };
+    }
+    const assigned = await prisma.order.findFirst({
+      where: { id, storeId, assignedToId: context.userId },
+      select: { id: true },
+    });
+    if (!assigned) {
+      return { error: "Cette commande ne vous est pas assignée." };
+    }
+  }
 
   if (status === "PENDING_CONFIRMATION" && (!note || !note.trim())) {
     return {
@@ -184,7 +206,7 @@ export async function updateOrder(
     items: { productId: string; quantity: number; price: number }[];
   }>
 ) {
-  const storeId = await requireStoreId();
+  const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
 
   if (data.status === "PENDING_CONFIRMATION" && (!data.notes || !data.notes.trim())) {
     const existing = await prisma.order.findUnique({

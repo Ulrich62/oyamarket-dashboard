@@ -48,7 +48,6 @@ export async function GET(
       category: true,
       price: true,
       compareAtPrice: true,
-      costPrice: true,
       stock: true,
       imageUrl: true,
       isFeatured: true,

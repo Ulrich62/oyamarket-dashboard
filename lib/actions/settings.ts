@@ -1,6 +1,6 @@
 "use server";
 
-import { requireStoreId, requireAdminStoreId } from "@/lib/actions/store-context";
+import { getCurrentMemberContext, requireAdminStoreId } from "@/lib/actions/store-context";
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -14,8 +14,11 @@ const SettingsSchema = z.object({
 });
 
 export async function getStoreSettings() {
-  const storeId = await requireStoreId();
-  return prisma.store.findUnique({ where: { id: storeId } });
+  const { storeId, role } = await getCurrentMemberContext();
+  const store = await prisma.store.findUnique({ where: { id: storeId } });
+  if (!store) return null;
+  // The Meta CAPI token is a secret: only admins (who can edit it) receive it
+  return role === "ADMIN" ? store : { ...store, capiToken: null };
 }
 
 export async function updateStoreSettings(data: {
@@ -41,17 +44,4 @@ export async function updateStoreSettings(data: {
 
   revalidatePath("/settings");
   return { success: true, store };
-}
-
-export async function createStore(name: string, userId: string) {
-  const store = await prisma.store.create({
-    data: {
-      name,
-      currency: "XOF",
-      members: {
-        create: { userId, role: "ADMIN" },
-      },
-    },
-  });
-  return store;
 }
