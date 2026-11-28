@@ -30,6 +30,12 @@ export async function requireStoreId(): Promise<string> {
   return member.storeId;
 }
 
+// Never load the password hash; never load store secrets (capiToken) into the member context.
+const MEMBER_INCLUDE = {
+  user: { select: { id: true, name: true, email: true, phone: true, image: true } },
+  store: { select: { id: true, name: true, currency: true, supportEmail: true } },
+} as const;
+
 export async function getCurrentMemberContext() {
   const session = await auth();
   if (!session?.user?.id) throw new Error("Non autorisé");
@@ -41,7 +47,7 @@ export async function getCurrentMemberContext() {
   const memberFromCookie = storeIdCookie
     ? await prisma.storeMember.findUnique({
         where: { userId_storeId: { userId, storeId: storeIdCookie } },
-        include: { user: true, store: true },
+        include: MEMBER_INCLUDE,
       })
     : null;
 
@@ -49,7 +55,7 @@ export async function getCurrentMemberContext() {
     memberFromCookie ||
     (await prisma.storeMember.findFirst({
       where: { userId },
-      include: { user: true, store: true },
+      include: MEMBER_INCLUDE,
     }));
 
   if (!finalMember) throw new Error("Aucune boutique trouvée");
@@ -83,6 +89,15 @@ export async function requireAdminStoreId(): Promise<{
   };
 }
 
+/** Throws unless the current member has one of the allowed roles. */
+export async function requireRole(allowed: Role[]) {
+  const context = await getCurrentMemberContext();
+  if (!allowed.includes(context.role)) {
+    throw new Error("Action non autorisée pour votre rôle");
+  }
+  return context;
+}
+
 export async function switchStore(storeId: string) {
   const cookieStore = await cookies();
   cookieStore.set("store_id", storeId, { path: "/", secure: true, sameSite: "lax" });
@@ -94,6 +109,6 @@ export async function getUserStores() {
   
   return prisma.storeMember.findMany({
     where: { userId: session.user.id! },
-    include: { store: true },
+    include: { store: { select: { id: true, name: true } } },
   });
 }

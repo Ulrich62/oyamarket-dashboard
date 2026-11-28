@@ -1,6 +1,6 @@
 "use server";
 
-import { requireStoreId } from "@/lib/actions/store-context";
+import { requireStoreId, requireRole } from "@/lib/actions/store-context";
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -59,7 +59,7 @@ export async function getProduct(id: string) {
 
 export async function createProduct(formData: FormData) {
   try {
-    const storeId = await requireStoreId();
+    const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
 
     let landingDataParsed = null;
     const rawLanding = formData.get("landingData");
@@ -173,7 +173,7 @@ export async function createProduct(formData: FormData) {
 
 export async function updateProduct(id: string, formData: FormData) {
   try {
-    const storeId = await requireStoreId();
+    const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
 
     let landingDataParsed = null;
     const rawLanding = formData.get("landingData");
@@ -292,7 +292,7 @@ export async function updateProduct(id: string, formData: FormData) {
 }
 
 export async function toggleProductFeatured(id: string) {
-  const storeId = await requireStoreId();
+  const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
   const product = await prisma.product.findFirst({
     where: { id, storeId, deletedAt: null },
     select: { id: true, isFeatured: true },
@@ -310,7 +310,7 @@ export async function toggleProductFeatured(id: string) {
 }
 
 export async function deleteProduct(id: string) {
-  const storeId = await requireStoreId();
+  const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
 
   try {
     // Vérifier si le produit a déjà des commandes enregistrées

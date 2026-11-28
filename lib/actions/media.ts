@@ -1,6 +1,6 @@
 "use server";
 
-import { requireStoreId } from "@/lib/actions/store-context";
+import { requireStoreId, requireRole } from "@/lib/actions/store-context";
 import { prisma } from "@/lib/prisma";
 import { deleteFromCloudinary } from "@/lib/cloudinary";
 import { revalidatePath } from "next/cache";
@@ -31,7 +31,7 @@ export async function getMedias(filters?: {
 }
 
 export async function deleteMedia(id: string) {
-  const storeId = await requireStoreId();
+  const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
 
   const media = await prisma.media.findFirst({
     where: { id, storeId },

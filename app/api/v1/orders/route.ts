@@ -4,6 +4,11 @@ import { z } from "zod";
 import { createOrderNotification } from "@/lib/notifications";
 import { sendMetaCapiLead } from "@/lib/actions/meta-capi";
 import { priceOrderItem, type PricedOrderItem } from "@/lib/order-pricing";
+import { normalizeBeninPhone } from "@/lib/phone";
+
+// Anti-abuse limits (fake orders pollute Meta Lead optimisation)
+const DUPLICATE_WINDOW_MS = 10 * 60 * 1000; // same phone + same product
+const MAX_ORDERS_PER_PHONE_PER_DAY = 5;
 
 function getCorsHeaders(req: NextRequest) {
   const origin = req.headers.get("origin");
@@ -49,8 +54,8 @@ export async function OPTIONS(req: NextRequest) {
 
 const OrderSchema = z.object({
   storeId: z.string().trim().min(1, "storeId requis"),
-  customerName: z.string().trim().min(1, "customerName requis"),
-  customerPhone: z.string().trim().min(1, "customerPhone requis"),
+  customerName: z.string().trim().min(2, "customerName requis").max(100),
+  customerPhone: z.string().trim().min(1, "customerPhone requis").max(30),
   customerCity: z.string().trim().optional().nullable(),
   quartier: z.string().trim().optional().nullable(),
   notes: z.string().trim().optional().nullable(),
@@ -62,11 +67,12 @@ const OrderSchema = z.object({
       z.object({
         productId: z.string().trim().min(1),
         packId: z.string().trim().optional().nullable(),
-        quantity: z.number().int().positive().default(1),
+        quantity: z.number().int().positive().max(20).default(1),
         price: z.number().int().nonnegative().optional(),
       })
     )
-    .min(1, "Au moins un article est requis"),
+    .min(1, "Au moins un article est requis")
+    .max(10),
 });
 
 export async function POST(req: NextRequest) {
@@ -92,7 +98,7 @@ export async function POST(req: NextRequest) {
   const {
     storeId,
     customerName,
-    customerPhone,
+    customerPhone: rawPhone,
     customerCity,
     quartier,
     notes,
@@ -101,6 +107,14 @@ export async function POST(req: NextRequest) {
     fbp,
     items,
   } = parsed.data;
+
+  const customerPhone = normalizeBeninPhone(rawPhone);
+  if (!customerPhone) {
+    return NextResponse.json(
+      { error: "Numéro de téléphone invalide. Format attendu : 01 XX XX XX XX." },
+      { status: 422, headers: corsHeaders }
+    );
+  }
 
   // Verify store exists and retrieve pixel / CAPI configuration
   const store = await prisma.store.findUnique({
@@ -128,6 +142,55 @@ export async function POST(req: NextRequest) {
   }
 
   const productMap = new Map(products.map((p) => [p.id, p]));
+
+  // Anti-abuse: daily cap per phone, and idempotent replay of an identical recent order
+  const now = Date.now();
+  const recentOrders = await prisma.order.findMany({
+    where: { storeId, customerPhone, createdAt: { gte: new Date(now - 24 * 60 * 60 * 1000) } },
+    select: { id: true, createdAt: true, items: { select: { productId: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (recentOrders.length >= MAX_ORDERS_PER_PHONE_PER_DAY) {
+    return NextResponse.json(
+      { error: "Trop de commandes pour ce numéro aujourd'hui. Contactez-nous sur WhatsApp." },
+      { status: 429, headers: corsHeaders }
+    );
+  }
+  const duplicate = recentOrders.find(
+    (o) =>
+      now - o.createdAt.getTime() < DUPLICATE_WINDOW_MS &&
+      o.items.some((it) => productIds.includes(it.productId))
+  );
+  if (duplicate) {
+    // Same customer re-submitting (double tap, retry): return the existing order, no new notification / CAPI Lead
+    const existing = await prisma.order.findUnique({
+      where: { id: duplicate.id },
+      select: {
+        id: true,
+        status: true,
+        totalAmount: true,
+        customerName: true,
+        customerCity: true,
+        createdAt: true,
+        items: {
+          select: {
+            id: true,
+            productId: true,
+            packId: true,
+            packName: true,
+            quantity: true,
+            unitsCount: true,
+            unitPrice: true,
+            totalPrice: true,
+          },
+        },
+      },
+    });
+    return NextResponse.json(
+      { success: true, order: existing, duplicate: true, eventId: `lead_${duplicate.id}` },
+      { status: 200, headers: corsHeaders }
+    );
+  }
 
   // Prices and physical units are computed server-side only (client price is a pack hint, never trusted)
   const computedItems: PricedOrderItem[] = [];
