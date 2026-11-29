@@ -38,19 +38,19 @@ export function StoreSwitcher({ stores, currentStoreId }: StoreSwitcherProps) {
   return (
     <div className="w-full">
       <Select value={currentStoreId} onValueChange={handleSwitch} disabled={isPending}>
-        <SelectTrigger className="h-10 bg-bg hover:bg-bg-elev border-transparent hover:border-line-soft transition-colors focus:ring-0 shadow-none">
+        <SelectTrigger className="h-11 bg-transparent hover:bg-bg-elev-2 border-transparent transition-colors focus:ring-0 shadow-none">
           <div className="flex items-center gap-2 overflow-hidden">
-            <div className="w-6 h-6 rounded bg-accent/10 flex items-center justify-center shrink-0">
-              <StoreIcon className="w-3.5 h-3.5 text-accent" />
+            <div className="w-8 h-8 rounded-lg bg-accent/12 flex items-center justify-center shrink-0">
+              <StoreIcon className="w-4 h-4 text-accent" />
             </div>
-            <span className="font-semibold text-ink text-[13px] truncate">
+            <span className="font-semibold text-ink text-[14px] truncate">
               {currentStore?.name || "Sélectionnez..."}
             </span>
           </div>
         </SelectTrigger>
         <SelectContent>
           <div className="px-2 py-1.5">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-4">Boutiques</p>
+            <p className="text-[11px] font-mono uppercase tracking-wider text-ink-4">Boutiques</p>
           </div>
           {stores.map((s) => (
             <SelectItem key={s.storeId} value={s.storeId} className="text-[13px]">

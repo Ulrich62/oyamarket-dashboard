@@ -30,14 +30,14 @@ export function RevenueChart({ data }: RevenueChartProps) {
       <AreaChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#c9f266" stopOpacity={0.2} />
-            <stop offset="95%" stopColor="#c9f266" stopOpacity={0} />
+            <stop offset="5%" stopColor="var(--color-accent)" stopOpacity={0.2} />
+            <stop offset="95%" stopColor="var(--color-accent)" stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(250,248,243,0.06)" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line-soft)" />
         <XAxis
           dataKey="date"
-          tick={{ fill: "#71717a", fontSize: 10, fontFamily: "JetBrains Mono" }}
+          tick={{ fill: "var(--color-ink-4)", fontSize: 11, fontFamily: "JetBrains Mono" }}
           tickFormatter={(v) =>
             new Date(v).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
           }
@@ -45,7 +45,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
           tickLine={false}
         />
         <YAxis
-          tick={{ fill: "#71717a", fontSize: 10, fontFamily: "JetBrains Mono" }}
+          tick={{ fill: "var(--color-ink-4)", fontSize: 11, fontFamily: "JetBrains Mono" }}
           tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
           axisLine={false}
           tickLine={false}
@@ -53,13 +53,13 @@ export function RevenueChart({ data }: RevenueChartProps) {
         />
         <Tooltip
           contentStyle={{
-            backgroundColor: "#111",
-            border: "1px solid rgba(250,248,243,0.1)",
+            backgroundColor: "var(--color-surface)",
+            border: "1px solid var(--color-line)",
             borderRadius: "12px",
             fontSize: 12,
           }}
-          labelStyle={{ color: "#a1a1aa" }}
-          itemStyle={{ color: "#c9f266" }}
+          labelStyle={{ color: "var(--color-ink-3)" }}
+          itemStyle={{ color: "var(--color-accent)" }}
           formatter={(v) => [formatXOF(Number(v)), "CA encaissé"]}
           labelFormatter={(l) =>
             new Date(String(l)).toLocaleDateString("fr-FR", {
@@ -72,11 +72,11 @@ export function RevenueChart({ data }: RevenueChartProps) {
         <Area
           type="monotone"
           dataKey="revenue"
-          stroke="#c9f266"
+          stroke="var(--color-accent)"
           strokeWidth={2}
           fill="url(#revenueGrad)"
           dot={false}
-          activeDot={{ r: 4, fill: "#c9f266" }}
+          activeDot={{ r: 4, fill: "var(--color-accent)" }}
         />
       </AreaChart>
     </ResponsiveContainer>
@@ -93,36 +93,36 @@ export function FunnelChart({ data }: FunnelChartProps) {
   return (
     <ResponsiveContainer width="100%" height={220}>
       <BarChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(250,248,243,0.06)" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line-soft)" />
         <XAxis
           dataKey="name"
-          tick={{ fill: "#71717a", fontSize: 11 }}
+          tick={{ fill: "var(--color-ink-4)", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
         />
         <YAxis
-          tick={{ fill: "#71717a", fontSize: 10, fontFamily: "JetBrains Mono" }}
+          tick={{ fill: "var(--color-ink-4)", fontSize: 11, fontFamily: "JetBrains Mono" }}
           axisLine={false}
           tickLine={false}
           width={30}
         />
         <Tooltip
           contentStyle={{
-            backgroundColor: "#111",
-            border: "1px solid rgba(250,248,243,0.1)",
+            backgroundColor: "var(--color-surface)",
+            border: "1px solid var(--color-line)",
             borderRadius: "12px",
             fontSize: 12,
           }}
-          itemStyle={{ color: "#faf8f3" }}
-          cursor={{ fill: "rgba(250,248,243,0.04)" }}
+          itemStyle={{ color: "var(--color-ink)" }}
+          cursor={{ fill: "var(--color-bg-elev-2)" }}
         />
         <Bar dataKey="value" radius={[6, 6, 0, 0]}>
           {data.map((_, idx) => {
             const colors =
               data.length === 4
-                ? ["#38bdf8", "#818cf8", "#22c55e", "#c9f266"]
-                : ["#818cf8", "#22c55e", "#c9f266"];
-            return <Cell key={idx} fill={colors[idx] || "#c9f266"} />;
+                ? ["#38bdf8", "#818cf8", "#22c55e", "var(--color-accent)"]
+                : ["#818cf8", "#22c55e", "var(--color-accent)"];
+            return <Cell key={idx} fill={colors[idx] || "var(--color-accent)"} />;
           })}
         </Bar>
       </BarChart>
@@ -137,9 +137,9 @@ const STATUS_COLORS: Partial<Record<OrderStatus, string>> = {
   PENDING_CONFIRMATION: "#eab308",
   CONFIRMED: "#22c55e",
   SHIPPED: "#a855f7",
-  DELIVERED: "#c9f266",
+  DELIVERED: "var(--color-accent)",
   FAILED_DELIVERY: "#ef4444",
-  CANCELED: "#52525b",
+  CANCELED: "#8f958f",
   UNREACHABLE: "#f97316",
 };
 
@@ -172,18 +172,18 @@ export function StatusPie({ data }: StatusPieProps) {
         </Pie>
         <Tooltip
           contentStyle={{
-            backgroundColor: "#111",
-            border: "1px solid rgba(250,248,243,0.1)",
+            backgroundColor: "var(--color-surface)",
+            border: "1px solid var(--color-line)",
             borderRadius: "12px",
             fontSize: 12,
           }}
-          itemStyle={{ color: "#faf8f3" }}
+          itemStyle={{ color: "var(--color-ink)" }}
           formatter={(v, n) => [Number(v), String(n)]}
         />
         <Legend
           iconType="circle"
           iconSize={8}
-          wrapperStyle={{ fontSize: "11px", color: "#71717a" }}
+          wrapperStyle={{ fontSize: "11px", color: "var(--color-ink-4)" }}
         />
       </PieChart>
     </ResponsiveContainer>

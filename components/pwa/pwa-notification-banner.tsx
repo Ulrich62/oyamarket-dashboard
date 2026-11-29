@@ -57,7 +57,7 @@ export function PwaNotificationBanner({ storeId }: PwaNotificationBannerProps) {
           <div className="space-y-0.5">
             <h4 className="text-sm font-bold text-ink flex items-center gap-2">
               <span>Ne manquez aucune commande OyaMarket</span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                 PWA & Push
               </span>
             </h4>

@@ -58,7 +58,7 @@ export function ToggleFeaturedButton({
           : "Cliquez pour afficher ce produit sur la page d'accueil (Best-seller)."
       }
       className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer select-none",
+        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer select-none",
         isFeatured
           ? "bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 shadow-xs"
           : "bg-bg-elev/40 text-ink-4 border border-line hover:text-ink hover:border-ink-4/40"

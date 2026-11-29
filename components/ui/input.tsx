@@ -14,7 +14,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={id}
-            className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono"
+            className="block text-[13px] font-medium text-ink-2"
           >
             {label}
           </label>
@@ -22,16 +22,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           id={id}
+          aria-invalid={error ? true : undefined}
           className={cn(
-            "w-full rounded-lg bg-bg-elev border border-line py-2.5 px-3.5 text-[13px] text-ink placeholder:text-ink-4 outline-none transition duration-150",
-            "focus:border-ink-3 focus:bg-bg-elev-2",
-            error && "border-red-500/60 focus:border-red-500",
+            "w-full h-11 rounded-xl bg-bg-elev border border-line px-3.5 text-[14px] text-ink placeholder:text-ink-4 outline-none transition duration-150",
+            "focus:border-accent focus:ring-4 focus:ring-accent/15",
+            error && "border-red-500/60 focus:border-red-500 focus:ring-red-500/15",
             className
           )}
           {...props}
         />
-        {error && <p className="text-[11px] text-red-400">{error}</p>}
-        {hint && !error && <p className="text-[11px] text-ink-4">{hint}</p>}
+        {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+        {hint && !error && <p className="text-xs text-ink-4">{hint}</p>}
       </div>
     );
   }
@@ -53,7 +54,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label
             htmlFor={id}
-            className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono"
+            className="block text-[13px] font-medium text-ink-2"
           >
             {label}
           </label>
@@ -61,16 +62,17 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         <textarea
           ref={ref}
           id={id}
+          aria-invalid={error ? true : undefined}
           className={cn(
-            "w-full rounded-lg bg-bg-elev border border-line py-2.5 px-3.5 text-[13px] text-ink placeholder:text-ink-4 outline-none transition duration-150 resize-none",
-            "focus:border-ink-3 focus:bg-bg-elev-2",
-            error && "border-red-500/60 focus:border-red-500",
+            "w-full rounded-xl bg-bg-elev border border-line py-2.5 px-3.5 text-[14px] text-ink placeholder:text-ink-4 outline-none transition duration-150 resize-none",
+            "focus:border-accent focus:ring-4 focus:ring-accent/15",
+            error && "border-red-500/60 focus:border-red-500 focus:ring-red-500/15",
             className
           )}
           {...props}
         />
-        {error && <p className="text-[11px] text-red-400">{error}</p>}
-        {hint && !error && <p className="text-[11px] text-ink-4">{hint}</p>}
+        {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+        {hint && !error && <p className="text-xs text-ink-4">{hint}</p>}
       </div>
     );
   }

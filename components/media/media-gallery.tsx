@@ -100,7 +100,7 @@ export function MediaGallery({ initialMedias }: MediaGalleryProps) {
         <div>
           <h1 className="text-2xl font-semibold text-ink tracking-tight flex items-center gap-2.5">
             <span>Médiathèque</span>
-            <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-bg-elev text-ink-3 border border-line">
+            <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-md bg-bg-elev text-ink-3 border border-line">
               Cloudinary
             </span>
           </h1>
@@ -138,7 +138,7 @@ export function MediaGallery({ initialMedias }: MediaGalleryProps) {
             )}
           >
             Tous les formats
-            <span className="bg-bg-elev-2 text-ink-3 rounded-md px-1.5 py-0.5 text-[10px]">
+            <span className="bg-bg-elev-2 text-ink-3 rounded-md px-1.5 py-0.5 text-[11px]">
               {medias.length}
             </span>
           </button>
@@ -154,7 +154,7 @@ export function MediaGallery({ initialMedias }: MediaGalleryProps) {
           >
             <ImageIcon className="w-3.5 h-3.5 text-emerald-400" />
             Images
-            <span className="bg-bg-elev-2 text-ink-3 rounded-md px-1.5 py-0.5 text-[10px]">
+            <span className="bg-bg-elev-2 text-ink-3 rounded-md px-1.5 py-0.5 text-[11px]">
               {medias.filter((m) => m.resourceType === "image").length}
             </span>
           </button>
@@ -170,7 +170,7 @@ export function MediaGallery({ initialMedias }: MediaGalleryProps) {
           >
             <Film className="w-3.5 h-3.5 text-blue-400" />
             Vidéos
-            <span className="bg-bg-elev-2 text-ink-3 rounded-md px-1.5 py-0.5 text-[10px]">
+            <span className="bg-bg-elev-2 text-ink-3 rounded-md px-1.5 py-0.5 text-[11px]">
               {medias.filter((m) => m.resourceType === "video").length}
             </span>
           </button>
@@ -251,7 +251,7 @@ export function MediaGallery({ initialMedias }: MediaGalleryProps) {
                   )}
 
                   {/* Format Badge Overlay */}
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/70 backdrop-blur-sm border border-white/10 text-[10px] font-mono uppercase text-white font-medium tracking-wider shadow-sm">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/70 backdrop-blur-sm border border-white/10 text-[11px] font-mono uppercase text-white font-medium tracking-wider shadow-sm">
                     {media.format || media.resourceType}
                   </span>
 
@@ -332,7 +332,7 @@ export function MediaGallery({ initialMedias }: MediaGalleryProps) {
                   <p className="text-xs font-medium text-ink truncate" title={media.name}>
                     {media.name}
                   </p>
-                  <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-ink-3 font-mono">
+                  <div className="flex items-center justify-between text-[11px] sm:text-xs text-ink-3 font-mono">
                     <span>{formatFileSize(media.bytes)}</span>
                     <span className="font-sans text-ink-4">{formatDate(media.createdAt)}</span>
                   </div>
@@ -343,7 +343,7 @@ export function MediaGallery({ initialMedias }: MediaGalleryProps) {
                       <button
                         onClick={() => handleCopy(media.url, media.id, "Lien copié !")}
                         className={cn(
-                          "inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-md border transition-colors",
+                          "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md border transition-colors",
                           copiedKey === media.id
                             ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
                             : "bg-bg-elev text-ink-3 hover:text-ink border-line"
@@ -367,7 +367,7 @@ export function MediaGallery({ initialMedias }: MediaGalleryProps) {
                             )
                           }
                           className={cn(
-                            "inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-md border transition-colors",
+                            "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md border transition-colors",
                             copiedKey === `${media.id}-poster`
                               ? "bg-purple-500/20 text-purple-400 border-purple-500/30"
                               : "bg-bg-elev text-purple-400 border-purple-500/20 hover:border-purple-400"

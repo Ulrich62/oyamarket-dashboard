@@ -279,7 +279,7 @@ export function MediaUploadDrawer() {
                 <h2 className="text-sm font-semibold text-ink">
                   {customTitle || (activeTab === "library" ? "Médiathèque Cloudinary" : "Uploader un média")}
                 </h2>
-                <div className="flex items-center gap-1.5 text-[11px] text-ink-3">
+                <div className="flex items-center gap-1.5 text-xs text-ink-3">
                   <Cloud className="w-3 h-3 text-indigo-400" />
                   <span>Bucket Cloudinary : <strong className="text-ink font-mono font-normal">oyamarket</strong></span>
                   <span>•</span>
@@ -305,15 +305,15 @@ export function MediaUploadDrawer() {
                 className={cn(
                   "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                   activeTab === "library"
-                    ? "bg-indigo-600 text-white shadow-xs"
+                    ? "bg-accent text-accent-ink shadow-xs"
                     : "bg-bg-elev border border-line text-ink-3 hover:text-ink hover:bg-bg-elev-2"
                 )}
               >
                 <Images className="w-3.5 h-3.5" />
                 <span>Médiathèque</span>
                 <span className={cn(
-                  "px-1.5 py-0.2 rounded-full text-[10px] font-mono",
-                  activeTab === "library" ? "bg-white/20 text-white" : "bg-bg-elev-2 text-ink-3"
+                  "px-1.5 py-0.2 rounded-full text-[11px] font-mono",
+                  activeTab === "library" ? "bg-accent-ink/15 text-accent-ink" : "bg-bg-elev-2 text-ink-3"
                 )}>
                   {medias.length}
                 </span>
@@ -325,7 +325,7 @@ export function MediaUploadDrawer() {
                 className={cn(
                   "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                   activeTab === "upload"
-                    ? "bg-indigo-600 text-white shadow-xs"
+                    ? "bg-accent text-accent-ink shadow-xs"
                     : "bg-bg-elev border border-line text-ink-3 hover:text-ink hover:bg-bg-elev-2"
                 )}
               >
@@ -387,7 +387,7 @@ export function MediaUploadDrawer() {
                       type="button"
                       onClick={() => setMediaFilter(t)}
                       className={cn(
-                        "px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer",
+                        "px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer",
                         mediaFilter === t
                           ? "bg-bg-elev-2 border-indigo-500/50 text-indigo-400 font-semibold"
                           : "bg-bg-elev border-line text-ink-3 hover:text-ink"
@@ -407,7 +407,7 @@ export function MediaUploadDrawer() {
                       {selectedUrls.length} sélectionné{selectedUrls.length > 1 ? "s" : ""}
                     </span>
                     {selectedUrls.length > 0 && (
-                      <span className="text-ink-4 font-mono text-[11px]">
+                      <span className="text-ink-4 font-mono text-xs">
                         sur {filteredMedias.length}
                       </span>
                     )}
@@ -417,7 +417,7 @@ export function MediaUploadDrawer() {
                       <button
                         type="button"
                         onClick={selectAllFiltered}
-                        className="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer"
+                        className="text-xs text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer"
                       >
                         Tout sélectionner
                       </button>
@@ -425,7 +425,7 @@ export function MediaUploadDrawer() {
                       <button
                         type="button"
                         onClick={deselectAll}
-                        className="text-[11px] text-ink-3 hover:text-ink font-medium cursor-pointer"
+                        className="text-xs text-ink-3 hover:text-ink font-medium cursor-pointer"
                       >
                         Désélectionner tout
                       </button>
@@ -452,7 +452,7 @@ export function MediaUploadDrawer() {
                     <p className="text-xs font-medium text-ink">
                       Aucun média trouvé
                     </p>
-                    <p className="text-[11px] text-ink-3 mt-0.5">
+                    <p className="text-xs text-ink-3 mt-0.5">
                       {searchQuery
                         ? `Aucun résultat pour « ${searchQuery} »`
                         : "Votre médiathèque est vide pour le moment."}
@@ -501,7 +501,7 @@ export function MediaUploadDrawer() {
                                   <Film className="w-3.5 h-3.5" />
                                 </div>
                               </div>
-                              <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[9px] font-mono text-white">
+                              <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-white">
                                 VIDÉO
                               </span>
                             </div>
@@ -518,7 +518,7 @@ export function MediaUploadDrawer() {
                           <div className={cn(
                             "absolute top-1.5 left-1.5 w-6 h-6 rounded-lg flex items-center justify-center transition-all",
                             isSelected
-                              ? "bg-indigo-600 text-white shadow-sm scale-100"
+                              ? "bg-accent text-accent-ink shadow-sm scale-100"
                               : "bg-black/50 backdrop-blur-xs text-white/70 opacity-0 group-hover:opacity-100"
                           )}>
                             {isSelected ? (
@@ -548,10 +548,10 @@ export function MediaUploadDrawer() {
 
                         {/* Name and format footer */}
                         <div className="p-2 bg-bg-elev/90 border-t border-line/60 flex flex-col gap-0.5">
-                          <p className="text-[11px] font-medium text-ink truncate" title={item.name}>
+                          <p className="text-xs font-medium text-ink truncate" title={item.name}>
                             {item.name}
                           </p>
-                          <div className="flex items-center justify-between text-[10px] text-ink-4 font-mono uppercase">
+                          <div className="flex items-center justify-between text-[11px] text-ink-4 font-mono uppercase">
                             <span>{item.format || (isVideo ? "mp4" : "jpg")}</span>
                             <span>{formatFileSize(item.bytes)}</span>
                           </div>
@@ -630,7 +630,7 @@ export function MediaUploadDrawer() {
                           <span className="truncate max-w-[200px] text-ink font-medium">
                             {uploadedMedia.name}
                           </span>
-                          <span className="font-mono text-[11px] uppercase bg-bg-elev-2 px-1.5 py-0.5 rounded border border-line">
+                          <span className="font-mono text-xs uppercase bg-bg-elev-2 px-1.5 py-0.5 rounded border border-line">
                             {uploadedMedia.format || (isVideo ? "mp4" : "media")} · {formatFileSize(uploadedMedia.bytes)}
                           </span>
                         </div>
@@ -638,7 +638,7 @@ export function MediaUploadDrawer() {
 
                       {/* Public URL Box */}
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-mono uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
+                        <label className="text-xs font-mono uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
                           <Cloud className="w-3.5 h-3.5 text-indigo-400" />
                           <span>Lien public Cloudinary CDN</span>
                         </label>
@@ -715,13 +715,13 @@ export function MediaUploadDrawer() {
                         <p className="text-xs font-medium text-ink">
                           Envoi vers Cloudinary...
                         </p>
-                        <p className="text-[11px] text-ink-3 mt-0.5 font-mono">
+                        <p className="text-xs text-ink-3 mt-0.5 font-mono">
                           Bucket : oyamarket
                         </p>
                       </div>
                       <div className="w-48 h-1.5 bg-bg-elev-2 rounded-full overflow-hidden mt-1 border border-line">
                         <div
-                          className="h-full bg-indigo-600 transition-all duration-300"
+                          className="h-full bg-accent transition-all duration-300"
                           style={{ width: `${uploadProgress}%` }}
                         />
                       </div>
@@ -734,10 +734,10 @@ export function MediaUploadDrawer() {
                       <p className="text-xs font-semibold text-ink">
                         Glissez-déposez un fichier ici
                       </p>
-                      <p className="text-[11px] text-ink-3 mt-1 max-w-[220px]">
+                      <p className="text-xs text-ink-3 mt-1 max-w-[220px]">
                         ou cliquez pour parcourir vos dossiers
                       </p>
-                      <div className="flex items-center gap-2 mt-4 text-[10px] text-ink-4 uppercase font-mono">
+                      <div className="flex items-center gap-2 mt-4 text-[11px] text-ink-4 uppercase font-mono">
                         <span>PNG, JPG, WEBP</span>
                         <span>•</span>
                         <span>MP4, WEBM</span>
@@ -750,7 +750,7 @@ export function MediaUploadDrawer() {
               )}
 
               {/* Explanatory notes */}
-              <div className="p-3 rounded-xl bg-bg-elev border border-line text-[11px] text-ink-3 space-y-1.5">
+              <div className="p-3 rounded-xl bg-bg-elev border border-line text-xs text-ink-3 space-y-1.5">
                 <p className="font-semibold text-ink flex items-center gap-1.5">
                   <Cloud className="w-3.5 h-3.5 text-indigo-400" />
                   Stockage Cloudinary Dédié
@@ -795,7 +795,7 @@ export function MediaUploadDrawer() {
                 disabled={selectedUrls.length === 0}
                 onClick={handleInsertSelection}
                 icon={<Plus className="w-3.5 h-3.5" />}
-                className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-sm"
+                className="bg-accent hover:bg-indigo-500 text-accent-ink font-semibold shadow-sm"
               >
                 {selectedUrls.length > 1
                   ? `Insérer (${selectedUrls.length})`

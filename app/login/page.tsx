@@ -1,19 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError(null);
 
     try {
       const res = await signIn("credentials", {
@@ -23,71 +28,91 @@ export default function LoginPage() {
       });
 
       if (res?.error) {
-        toast.error("Identifiants invalides");
+        setError("Email ou mot de passe incorrect.");
       } else {
         toast.success("Connexion réussie");
         router.push("/");
         router.refresh();
       }
     } catch {
-      toast.error("Une erreur est survenue");
+      setError("Connexion impossible. Vérifiez votre réseau et réessayez.");
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="min-h-screen w-full flex-1 flex items-center justify-center bg-bg relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-[#2d4a2f] to-[#1f3520] opacity-20 pointer-events-none" />
+  const inputClass =
+    "h-12 w-full rounded-xl border border-line bg-bg-elev px-4 text-[15px] text-ink placeholder:text-ink-4 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15";
 
-      
-      <div className="w-full max-w-[420px] p-8 relative z-10">
-        <div className="mb-10 text-center">
-          <div className="w-12 h-12 rounded-xl bg-accent mx-auto flex items-center justify-center shadow-[0_0_24px_rgba(201,242,102,0.3)] mb-6">
-            <span className="text-bg font-bold text-xl">O</span>
-          </div>
-          <h1 className="text-3xl font-normal tracking-tight text-ink">
-            Bienvenue sur OyaMarket
-          </h1>
-          <p className="text-ink-3 mt-3 text-sm">
-            Connectez-vous à votre espace administrateur
-          </p>
+  return (
+    <div className="flex min-h-dvh w-full flex-1 items-center justify-center bg-bg px-4 py-10">
+      <div className="w-full max-w-[400px]">
+        <div className="mb-8 text-center">
+          <Image src="/logo-icon.svg" alt="" width={48} height={48} className="mx-auto mb-5 h-12 w-12" priority />
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Connexion à OyaMarket</h1>
+          <p className="mt-2 text-sm text-ink-3">Espace de gestion des commandes et du catalogue</p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-[18px]">
+        <form
+          onSubmit={handleLogin}
+          className="space-y-4 rounded-2xl border border-line bg-bg-elev p-5 shadow-card sm:p-6"
+          noValidate
+        >
+          {error && (
+            <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/10 px-3 py-2.5 text-sm text-red-400">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {error}
+            </p>
+          )}
           <div>
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono mb-2">
-              Adresse Email
+            <label htmlFor="email" className="mb-1.5 block text-[13px] font-medium text-ink-2">
+              Email
             </label>
             <input
+              id="email"
               type="email"
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg bg-bg-elev border border-line py-3 px-4 text-[14px] text-ink placeholder:text-ink-4 outline-none transition focus:border-accent focus:ring-1 focus:ring-accent"
-              placeholder="admin@oyamarket.com"
+              className={inputClass}
+              placeholder="vous@exemple.com"
               required
             />
           </div>
           <div>
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono mb-2">
+            <label htmlFor="password" className="mb-1.5 block text-[13px] font-medium text-ink-2">
               Mot de passe
             </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg bg-bg-elev border border-line py-3 px-4 text-[14px] text-ink placeholder:text-ink-4 outline-none transition focus:border-accent focus:ring-1 focus:ring-accent"
-              placeholder="••••••••"
-              required
-            />
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={`${inputClass} pr-12`}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-ink-4 hover:text-ink"
+              >
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
           </div>
-          
+
           <button
             type="submit"
-            disabled={loading}
-            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-3.5 px-5 font-medium text-[15px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-4"
+            disabled={loading || !email || !password}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[15px] font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
-            {loading ? "Connexion en cours..." : "Se connecter"}
+            {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {loading ? "Connexion…" : "Se connecter"}
           </button>
         </form>
       </div>

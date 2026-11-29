@@ -1,41 +1,147 @@
 @import "tailwindcss";
 
+/*
+ * OyaMarket Ops — design tokens du dashboard.
+ *
+ * Deux thèmes pilotés par l'attribut `data-theme` sur <html> (posé avant le premier rendu
+ * par le script de `app/layout.tsx`, d'après le choix enregistré ou la préférence système).
+ * - clair  : lisible en plein soleil sur téléphone (closers et livreurs).
+ * - sombre : l'ancien look, conservé pour le bureau et le soir.
+ *
+ * Les composants n'utilisent que les tokens sémantiques ci-dessous (`bg-bg`, `bg-bg-elev`,
+ * `text-ink-*`, `border-line`, `accent`) ; `@theme inline` les résout au moment de l'usage,
+ * donc changer de thème ne demande aucune classe conditionnelle.
+ */
 @theme inline {
-  /* Colors */
-  --color-bg: #0a0a0a;
-  --color-bg-elev: rgba(250, 248, 243, 0.05);
-  --color-bg-elev-2: rgba(250, 248, 243, 0.1);
-  
-  --color-ink: #faf8f3;
-  --color-ink-2: #a1a1aa;
-  --color-ink-3: #71717a;
-  --color-ink-4: #52525b;
-  
-  --color-accent: #c9f266;
-  --color-accent-hover: #1f3520;
-  
-  --color-line: rgba(250, 248, 243, 0.1);
-  --color-line-soft: rgba(250, 248, 243, 0.05);
+  --color-bg: var(--om-bg);
+  --color-bg-elev: var(--om-bg-elev);
+  --color-bg-elev-2: var(--om-bg-elev-2);
 
-  --color-indigo-600: #4f46e5;
-  --color-indigo-700: #4338ca;
-  --color-indigo-50: #eef2ff;
+  --color-ink: var(--om-ink);
+  --color-ink-2: var(--om-ink-2);
+  --color-ink-3: var(--om-ink-3);
+  --color-ink-4: var(--om-ink-4);
 
-  /* Typography */
-  --font-sans: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  
-  /* Shadows */
-  --shadow-glow: 0 0 12px rgba(201, 242, 102, 0.15);
+  --color-accent: var(--om-accent);
+  --color-accent-hover: var(--om-accent-hover);
+  --color-accent-ink: var(--om-accent-ink);
+
+  --color-surface: var(--om-surface); /* panneau opaque : modales, menus, tiroirs */
+  --color-line: var(--om-line);
+  --color-line-soft: var(--om-line-soft);
+
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --shadow-glow: 0 0 0 4px var(--om-accent-soft);
+  --shadow-card: var(--om-shadow-card);
+  --shadow-pop: var(--om-shadow-pop);
 }
 
+/* ─── Thème clair (défaut) ─────────────────────────────────────────────────── */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+
+  --om-bg: #f5f6f4;
+  --om-bg-elev: #ffffff;
+  --om-bg-elev-2: #eef0ec;
+  --om-surface: #ffffff;
+
+  --om-ink: #131614;
+  --om-ink-2: #3a403c;
+  --om-ink-3: #565d58; /* 6,6:1 sur blanc */
+  --om-ink-4: #6b726d; /* 4,8:1 sur blanc : labels et métadonnées restent AA */
+
+  --om-accent: #0a7f47; /* vert OyaMarket assombri, 5,1:1 avec du blanc */
+  --om-accent-hover: #076438;
+  --om-accent-ink: #ffffff;
+  --om-accent-soft: rgb(10 127 71 / 0.12);
+
+  --om-line: #e1e4df;
+  --om-line-soft: #eceee9;
+
+  --om-shadow-card: 0 1px 2px rgb(19 22 20 / 0.04), 0 2px 8px -2px rgb(19 22 20 / 0.06);
+  --om-shadow-pop: 0 16px 40px -12px rgb(19 22 20 / 0.25);
+  --om-overlay: rgb(19 22 20 / 0.45);
+  --om-scrollbar: rgb(19 22 20 / 0.15);
+
+  /*
+   * Teintes de statut : les composants ont été écrits pour un fond noir (`text-*-400`).
+   * En clair, on remappe ces nuances vers leurs équivalents 700 pour garder 4,5:1.
+   */
+  --color-emerald-300: #047857;
+  --color-emerald-400: #047857;
+  --color-green-400: #15803d;
+  --color-green-500: #15803d;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-yellow-200: #854d0e;
+  --color-yellow-300: #a16207;
+  --color-yellow-400: #a16207;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-amber-400: #b45309;
+  --color-orange-400: #c2410c;
+  --color-blue-400: #1d4ed8;
+  --color-sky-400: #0369a1;
+  --color-indigo-300: #4338ca;
+  --color-indigo-400: #4338ca;
+  --color-purple-300: #7e22ce;
+  --color-purple-400: #7e22ce;
 }
 
-/* Smooth scroll */
+/* ─── Thème sombre ─────────────────────────────────────────────────────────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --om-bg: #0b0c0b;
+  --om-bg-elev: rgb(250 250 247 / 0.045);
+  --om-bg-elev-2: rgb(250 250 247 / 0.09);
+  --om-surface: #151816;
+
+  --om-ink: #f4f5f2;
+  --om-ink-2: #b9beb9;
+  --om-ink-3: #8f958f;
+  --om-ink-4: #737a74;
+
+  --om-accent: #3cc983;
+  --om-accent-hover: #5bd697;
+  --om-accent-ink: #04220f;
+  --om-accent-soft: rgb(60 201 131 / 0.14);
+
+  --om-line: rgb(250 250 247 / 0.1);
+  --om-line-soft: rgb(250 250 247 / 0.055);
+
+  --om-shadow-card: none;
+  --om-shadow-pop: 0 20px 48px -12px rgb(0 0 0 / 0.7);
+  --om-overlay: rgb(0 0 0 / 0.7);
+  --om-scrollbar: rgb(250 250 247 / 0.12);
+
+  /* Remet les teintes Tailwind d'origine (pensées pour le sombre). */
+  --color-emerald-300: oklch(84.5% 0.143 164.978);
+  --color-emerald-400: oklch(76.5% 0.177 163.223);
+  --color-green-400: oklch(79.2% 0.209 151.711);
+  --color-green-500: oklch(72.3% 0.219 149.579);
+  --color-red-300: oklch(80.8% 0.114 19.571);
+  --color-red-400: oklch(70.4% 0.191 22.216);
+  --color-yellow-200: oklch(94.5% 0.129 101.54);
+  --color-yellow-300: oklch(90.5% 0.182 98.111);
+  --color-yellow-400: oklch(85.2% 0.199 91.936);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-amber-400: oklch(82.8% 0.189 84.429);
+  --color-orange-400: oklch(75% 0.183 55.934);
+  --color-blue-400: oklch(70.7% 0.165 254.624);
+  --color-sky-400: oklch(74.6% 0.16 232.661);
+  --color-indigo-300: oklch(78.5% 0.115 274.713);
+  --color-indigo-400: oklch(67.3% 0.182 276.935);
+  --color-purple-300: oklch(82.7% 0.119 306.383);
+  --color-purple-400: oklch(71.4% 0.203 305.504);
+}
+
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -44,19 +150,25 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Base resets */
 * {
   border-color: var(--color-line);
 }
 
-/* Global interactive elements cursor & transition defaults */
+/* Montants, compteurs, dates : chiffres à chasse fixe pour l'alignement des colonnes. */
+.tabular,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
 button,
 [role="button"],
 input[type="button"],
 input[type="submit"],
-input[type="reset"] {
+input[type="reset"],
+select {
   cursor: pointer;
 }
 
@@ -74,7 +186,24 @@ button,
   transition-timing-function: ease-out;
 }
 
-/* Smooth main content transitions on navigation */
+/* Les <option> héritent du fond système : on force les couleurs du thème. */
+option {
+  background-color: var(--om-bg-elev-2);
+  color: var(--om-ink);
+}
+:root:not([data-theme="dark"]) option {
+  background-color: #ffffff;
+}
+
+/* Champs : 16 px sur mobile pour éviter le zoom automatique d'iOS au focus. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 main {
   animation: fadeSlideIn 200ms ease-out both;
 }
@@ -90,35 +219,52 @@ main {
   }
 }
 
-/* Scrollbar styling */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(250, 248, 243, 0.1);
+  background: var(--om-scrollbar);
   border-radius: 999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(250, 248, 243, 0.2);
-}
 
-/* Focus ring — consistent across all focusable elements */
 :focus-visible {
-  outline: 2px solid rgba(201, 242, 102, 0.5);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
-/* Skeleton pulse animation */
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 .animate-pulse {
   animation: pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

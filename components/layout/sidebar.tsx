@@ -3,210 +3,162 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  Package, 
-  ShoppingCart, 
-  ChartColumn, 
-  Images,
-  Users, 
-  Settings,
-  LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Store as StoreIcon
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { LogOut, PanelLeftClose, PanelLeftOpen, Store as StoreIcon } from "lucide-react";
 import { signOut } from "next-auth/react";
+import { cn } from "@/lib/utils";
+import { navFor, isActivePath, initials, ROLE_LABEL, type MemberRole, type SessionUser, type NavItem } from "@/lib/navigation";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { StoreSwitcher } from "./store-switcher";
 
-const MAIN_LINKS = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
-  { name: "Catalogue", href: "/products", icon: Package },
-  { name: "Commandes", href: "/orders", icon: ShoppingCart },
-  { name: "Analytics", href: "/analytics", icon: ChartColumn },
-  { name: "Médias", href: "/media", icon: Images },
-];
+type StoreMembership = { storeId: string; store: { name: string } };
 
-const ORG_LINKS = [
-  { name: "Équipe", href: "/team", icon: Users },
-  { name: "Paramètres", href: "/settings", icon: Settings },
-];
+const COLLAPSE_KEY = "om-sidebar-collapsed";
 
-export function Sidebar({ stores, currentStoreId }: { stores: any[]; currentStoreId: string }) {
+export function Sidebar({
+  stores,
+  currentStoreId,
+  role,
+  user,
+}: {
+  stores: StoreMembership[];
+  currentStoreId: string;
+  role: MemberRole;
+  user: SessionUser;
+}) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 
-  const currentMember = stores.find((s) => s.storeId === currentStoreId);
-  const currentRole: string = currentMember?.role || "STAFF";
-
-  const mainLinks = MAIN_LINKS.filter((link) => {
-    if (currentRole === "DELIVERY") {
-      return link.href === "/orders";
-    }
-    return true;
-  });
-
-  const orgLinks = ORG_LINKS.filter((link) => {
-    if (currentRole !== "ADMIN") {
-      return false;
-    }
-    return true;
-  });
-
-  // Auto-collapse on tablet screens (768px - 1024px) for optimal workspace
+  // Repli automatique sur tablette, choix mémorisé sur grand écran.
   useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 768 && window.innerWidth < 1024) {
-        setCollapsed(true);
-      } else if (window.innerWidth >= 1024) {
-        setCollapsed(false);
+    const apply = () => {
+      if (window.innerWidth < 1024) setCollapsed(true);
+      else {
+        try {
+          setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+        } catch {
+          setCollapsed(false);
+        }
       }
     };
-
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
   }, []);
 
-  const handleLogout = async () => {
-    await signOut({ callbackUrl: "/login" });
+  const toggle = () => {
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem(COLLAPSE_KEY, c ? "0" : "1");
+      } catch {
+        /* ignore */
+      }
+      return !c;
+    });
   };
 
+  const items = navFor(role);
+  const storeItems = items.filter((i) => i.section === "store");
+  const orgItems = items.filter((i) => i.section === "org");
   const currentStore = stores.find((s) => s.storeId === currentStoreId)?.store;
 
+  const renderLink = (link: NavItem) => {
+    const active = isActivePath(pathname, link.href);
+    const Icon = link.icon;
+    return (
+      <li key={link.href}>
+        <Link
+          href={link.href}
+          title={collapsed ? link.name : undefined}
+          aria-current={active ? "page" : undefined}
+          className={cn(
+            "group relative flex h-10 items-center rounded-xl text-[14px] font-medium",
+            collapsed ? "justify-center" : "gap-3 px-3",
+            active ? "bg-accent/10 text-ink font-semibold" : "text-ink-3 hover:bg-bg-elev-2 hover:text-ink"
+          )}
+        >
+          {active && !collapsed && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-accent" aria-hidden="true" />}
+          <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-accent" : "text-ink-4 group-hover:text-ink-2")} />
+          {!collapsed && <span className="truncate">{link.name}</span>}
+          {collapsed && <span className="sr-only">{link.name}</span>}
+        </Link>
+      </li>
+    );
+  };
+
   return (
-    <aside 
+    <aside
       className={cn(
-        "flex-shrink-0 border-r border-line bg-bg flex flex-col justify-between hidden md:flex transition-all duration-300 ease-in-out select-none",
-        collapsed ? "w-[68px]" : "w-[240px]"
+        "hidden md:flex shrink-0 flex-col border-r border-line bg-bg-elev transition-[width] duration-200 ease-out",
+        collapsed ? "w-[72px]" : "w-[248px]"
       )}
+      aria-label="Navigation principale"
     >
-      <div className="p-3.5 flex flex-col h-full">
-        {/* Header / Store switcher */}
-        <div className={cn("mb-6 mt-1 flex items-center", collapsed ? "justify-center" : "justify-between")}>
-          {collapsed ? (
-            <button
-              onClick={() => setCollapsed(false)}
-              title={currentStore?.name || "Boutique"}
-              className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center hover:bg-accent/20 transition-colors"
-            >
-              <StoreIcon className="w-5 h-5 text-accent" />
-            </button>
-          ) : (
-            <StoreSwitcher stores={stores} currentStoreId={currentStoreId} />
-          )}
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex flex-col gap-6 flex-1">
-          <div>
-            {!collapsed && (
-              <div className="px-2 mb-2">
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-4">Boutique</p>
-              </div>
-            )}
-            <ul className="flex flex-col gap-1">
-              {mainLinks.map((link) => {
-                const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
-                const Icon = link.icon;
-                
-                return (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      title={collapsed ? link.name : undefined}
-                      className={cn(
-                        "group relative flex items-center rounded-xl text-[13px] font-medium transition-colors duration-150",
-                        collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2",
-                        isActive 
-                          ? "bg-bg-elev text-ink font-semibold" 
-                          : "text-ink-2 hover:text-ink hover:bg-bg-elev"
-                      )}
-                    >
-                      <Icon className={cn(
-                        "w-4 h-4 shrink-0 transition-colors",
-                        isActive ? "text-accent" : "text-ink-3 group-hover:text-ink-2"
-                      )} />
-                      {!collapsed && <span>{link.name}</span>}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {orgLinks.length > 0 && (
-            <div>
-              {!collapsed && (
-                <div className="px-2 mb-2">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-4">Organisation</p>
-                </div>
-              )}
-              <ul className="flex flex-col gap-1">
-                {orgLinks.map((link) => {
-                  const isActive = pathname.startsWith(link.href);
-                  const Icon = link.icon;
-                  
-                  return (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        title={collapsed ? link.name : undefined}
-                        className={cn(
-                          "group relative flex items-center rounded-xl text-[13px] font-medium transition-colors duration-150",
-                          collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2",
-                          isActive 
-                            ? "bg-bg-elev text-ink font-semibold" 
-                            : "text-ink-2 hover:text-ink hover:bg-bg-elev"
-                        )}
-                      >
-                        <Icon className={cn(
-                          "w-4 h-4 shrink-0 transition-colors",
-                          isActive ? "text-accent" : "text-ink-3 group-hover:text-ink-2"
-                        )} />
-                        {!collapsed && <span>{link.name}</span>}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </nav>
-
-        {/* Footer controls: Collapse Toggle & Sign Out */}
-        <div className="mt-auto pt-3 border-t border-line flex flex-col gap-1">
+      <div className="flex h-16 items-center border-b border-line-soft px-3">
+        {collapsed ? (
           <button
-            onClick={() => setCollapsed(!collapsed)}
-            title={collapsed ? "Agrandir le menu" : "Réduire le menu"}
-            className={cn(
-              "group flex items-center rounded-xl text-[12px] font-medium transition-colors duration-150 text-ink-4 hover:text-ink hover:bg-bg-elev",
-              collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2"
-            )}
+            type="button"
+            onClick={toggle}
+            title={currentStore?.name || "Boutique"}
+            aria-label="Déplier le menu"
+            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent hover:bg-accent/15"
           >
-            {collapsed ? (
-              <PanelLeftOpen className="w-4 h-4 shrink-0" />
-            ) : (
-              <>
-                <PanelLeftClose className="w-4 h-4 shrink-0" />
-                <span>Réduire le panneau</span>
-              </>
-            )}
+            <StoreIcon className="h-5 w-5" />
           </button>
+        ) : (
+          <StoreSwitcher stores={stores} currentStoreId={currentStoreId} />
+        )}
+      </div>
 
-          <button 
-            onClick={handleLogout}
-            title={collapsed ? "Déconnexion" : undefined}
-            className={cn(
-              "group flex items-center rounded-xl text-[13px] font-medium transition-colors duration-150 text-ink-3 hover:text-red-400 hover:bg-red-500/10",
-              collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2"
-            )}
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            {!collapsed && <span>Déconnexion</span>}
-          </button>
+      <nav className="flex flex-1 flex-col gap-6 overflow-y-auto p-3">
+        <div>
+          {!collapsed && <p className="mb-1.5 px-3 text-xs font-medium text-ink-4">Boutique</p>}
+          <ul className="flex flex-col gap-0.5">{storeItems.map(renderLink)}</ul>
         </div>
+        {orgItems.length > 0 && (
+          <div>
+            {!collapsed && <p className="mb-1.5 px-3 text-xs font-medium text-ink-4">Organisation</p>}
+            <ul className="flex flex-col gap-0.5">{orgItems.map(renderLink)}</ul>
+          </div>
+        )}
+      </nav>
+
+      <div className="flex flex-col gap-1 border-t border-line-soft p-3">
+        {!collapsed && (
+          <div className="mb-1 flex items-center gap-3 rounded-xl px-2 py-1.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[13px] font-bold text-accent">
+              {initials(user)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold text-ink">{user.name || user.email || "Mon compte"}</p>
+              <p className="truncate text-xs text-ink-4">{ROLE_LABEL[role]}</p>
+            </div>
+          </div>
+        )}
+        <ThemeToggle withLabel={!collapsed} className={collapsed ? "mx-auto" : undefined} />
+        <button
+          type="button"
+          onClick={toggle}
+          title={collapsed ? "Déplier le menu" : "Replier le menu"}
+          className={cn(
+            "flex h-10 items-center rounded-xl text-[13px] font-medium text-ink-3 hover:bg-bg-elev-2 hover:text-ink",
+            collapsed ? "mx-auto w-10 justify-center" : "gap-2.5 px-3"
+          )}
+        >
+          {collapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
+          {collapsed ? <span className="sr-only">Déplier le menu</span> : <span>Replier le menu</span>}
+        </button>
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/login" })}
+          title="Déconnexion"
+          className={cn(
+            "flex h-10 items-center rounded-xl text-[13px] font-medium text-ink-3 hover:bg-red-500/10 hover:text-red-400",
+            collapsed ? "mx-auto w-10 justify-center" : "gap-2.5 px-3"
+          )}
+        >
+          <LogOut className="h-[18px] w-[18px]" />
+          {collapsed ? <span className="sr-only">Déconnexion</span> : <span>Déconnexion</span>}
+        </button>
       </div>
     </aside>
   );

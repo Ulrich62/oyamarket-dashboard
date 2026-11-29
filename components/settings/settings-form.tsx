@@ -67,7 +67,7 @@ export function SettingsForm({ store }: SettingsFormProps) {
         />
 
         <div className="flex flex-col gap-1.5">
-          <label className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono">
+          <label className="block text-xs text-ink-3 font-medium">
             Devise principale
           </label>
           <Select
@@ -94,7 +94,7 @@ export function SettingsForm({ store }: SettingsFormProps) {
           <div>
             <h2 className="text-sm font-semibold text-ink">Tracking Meta Pixel & CAPI</h2>
             <p className="text-[12px] text-ink-3 mt-1">
-              L'événement <code className="text-accent text-[11px] bg-accent/10 px-1 py-0.5 rounded">Purchase</code> est
+              L'événement <code className="text-accent text-xs bg-accent/10 px-1 py-0.5 rounded">Purchase</code> est
               déclenché automatiquement via CAPI lorsqu'une commande passe au statut{" "}
               <span className="text-accent">Livrée & Encaissée</span>.
             </p>
@@ -103,7 +103,7 @@ export function SettingsForm({ store }: SettingsFormProps) {
             href="https://business.facebook.com/events_manager"
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 flex items-center gap-1 text-[11px] text-ink-3 hover:text-ink transition-colors"
+            className="shrink-0 flex items-center gap-1 text-xs text-ink-3 hover:text-ink transition-colors"
           >
             Events Manager <ExternalLink className="w-3 h-3" />
           </a>
@@ -119,7 +119,7 @@ export function SettingsForm({ store }: SettingsFormProps) {
         />
 
         <div className="flex flex-col gap-1.5">
-          <label className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono">
+          <label className="block text-xs text-ink-3 font-medium">
             Token d'accès CAPI
           </label>
           <div className="relative">
@@ -142,7 +142,7 @@ export function SettingsForm({ store }: SettingsFormProps) {
               )}
             </button>
           </div>
-          <p className="text-[11px] text-ink-4">
+          <p className="text-xs text-ink-4">
             Générez ce token dans Events Manager → Paramètres → Conversions API
           </p>
         </div>
@@ -150,8 +150,8 @@ export function SettingsForm({ store }: SettingsFormProps) {
         {/* Workflow CAPI & Stratégie d'Attribution */}
         <div className="rounded-xl bg-bg-elev border border-line p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] text-ink-4 font-mono uppercase tracking-wider">Workflow de tracking & Attribution Meta</p>
-            <span className="text-[10px] bg-accent/10 text-accent font-medium px-2 py-0.5 rounded-full">
+            <p className="text-xs text-ink-4 font-mono uppercase tracking-wider">Workflow de tracking & Attribution Meta</p>
+            <span className="text-[11px] bg-accent/10 text-accent font-medium px-2 py-0.5 rounded-full">
               EMQ Haute Précision
             </span>
           </div>
@@ -175,13 +175,13 @@ export function SettingsForm({ store }: SettingsFormProps) {
             ].map((item) => (
               <div key={item.step} className="p-2.5 rounded-lg bg-bg-elev-2/60 border border-line/60 flex flex-col gap-1">
                 <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-bg-elev border border-line flex items-center justify-center text-[10px] font-mono text-ink-4 shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-bg-elev border border-line flex items-center justify-center text-[11px] font-mono text-ink-4 shrink-0">
                     {item.step}
                   </span>
                   <span className={`text-[12px] font-semibold ${item.color}`}>{item.event}</span>
-                  <span className="text-[11px] text-ink-4 ml-auto text-right text-[10px]">— {item.trigger}</span>
+                  <span className="text-xs text-ink-4 ml-auto text-right text-[11px]">— {item.trigger}</span>
                 </div>
-                <p className="text-[11px] text-ink-3 pl-7 leading-relaxed">
+                <p className="text-xs text-ink-3 pl-7 leading-relaxed">
                   {item.desc}
                 </p>
               </div>
@@ -189,7 +189,7 @@ export function SettingsForm({ store }: SettingsFormProps) {
           </div>
 
           {/* Règle d'attribution COD essentielle */}
-          <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-[11px] text-amber-200/90 leading-relaxed">
+          <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-200/90 leading-relaxed">
             <span className="font-semibold text-amber-300">⚠️ Règle d'Attribution Meta Ads Manager :</span> Pour le modèle Cash on Delivery au Bénin, la livraison intervient 24h à 72h après la commande. Configurez impérativement la fenêtre d'attribution de vos ensembles de publicités sur <strong className="text-white">« 7 jours après le clic / 1 jour après la vue »</strong> pour relier les événements Purchase CAPI aux annonces sources.
           </div>
         </div>

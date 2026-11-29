@@ -255,7 +255,7 @@ export function InviteMemberModal({ isOpen, onClose, onSuccess }: InviteMemberMo
           <form onSubmit={handleSubmit} className="py-4 space-y-4 overflow-y-auto pr-1">
             {/* Nom complet */}
             <div>
-              <label className="block text-[11px] uppercase tracking-wider font-mono text-ink-3 mb-1.5">
+              <label className="block text-xs uppercase tracking-wider font-mono text-ink-3 mb-1.5">
                 Nom complet <span className="text-red-400">*</span>
               </label>
               <div className="relative">
@@ -273,7 +273,7 @@ export function InviteMemberModal({ isOpen, onClose, onSuccess }: InviteMemberMo
 
             {/* Email */}
             <div>
-              <label className="block text-[11px] uppercase tracking-wider font-mono text-ink-3 mb-1.5">
+              <label className="block text-xs uppercase tracking-wider font-mono text-ink-3 mb-1.5">
                 Adresse Email <span className="text-red-400">*</span>
               </label>
               <div className="relative">
@@ -291,7 +291,7 @@ export function InviteMemberModal({ isOpen, onClose, onSuccess }: InviteMemberMo
 
             {/* Téléphone WhatsApp */}
             <div>
-              <label className="block text-[11px] uppercase tracking-wider font-mono text-ink-3 mb-1.5">
+              <label className="block text-xs uppercase tracking-wider font-mono text-ink-3 mb-1.5">
                 Numéro de téléphone / WhatsApp <span className="text-ink-4 lowercase">(conseillé)</span>
               </label>
               <div className="relative">
@@ -308,7 +308,7 @@ export function InviteMemberModal({ isOpen, onClose, onSuccess }: InviteMemberMo
 
             {/* Sélecteur de Rôle */}
             <div>
-              <label className="block text-[11px] uppercase tracking-wider font-mono text-ink-3 mb-2">
+              <label className="block text-xs uppercase tracking-wider font-mono text-ink-3 mb-2">
                 Rôle & Permissions <span className="text-red-400">*</span>
               </label>
               <div className="grid grid-cols-1 gap-2">
@@ -336,12 +336,12 @@ export function InviteMemberModal({ isOpen, onClose, onSuccess }: InviteMemberMo
                             {r.label}
                           </span>
                           {isSelected && (
-                            <span className={cn("text-[10px] font-mono px-1.5 py-0.5 rounded border", r.color, r.bg, r.border)}>
+                            <span className={cn("text-[11px] font-mono px-1.5 py-0.5 rounded border", r.color, r.bg, r.border)}>
                               Sélectionné
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-ink-3 mt-0.5 leading-relaxed">
+                        <p className="text-xs text-ink-3 mt-0.5 leading-relaxed">
                           {r.desc}
                         </p>
                       </div>

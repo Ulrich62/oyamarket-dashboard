@@ -155,7 +155,7 @@ export function NewOrderForm({ products }: NewOrderFormProps) {
             {/* Sélecteur produit */}
             <div className="flex flex-col sm:flex-row sm:items-end gap-3">
               <div className="flex-1 min-w-0">
-                <label className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono mb-1.5">
+                <label className="block text-xs text-ink-3 mb-1.5 font-medium">
                   Ajouter un produit
                 </label>
                 <Select
@@ -237,7 +237,7 @@ export function NewOrderForm({ products }: NewOrderFormProps) {
                         className="w-24 bg-bg-elev-2 border border-line rounded-lg px-2 py-1 text-[12px] font-mono text-ink text-right outline-none focus:border-ink-3"
                         min={0}
                       />
-                      <span className="text-[11px] text-ink-4">FCFA</span>
+                      <span className="text-xs text-ink-4">FCFA</span>
                     </div>
 
                     {/* Sous-total */}
@@ -271,11 +271,11 @@ export function NewOrderForm({ products }: NewOrderFormProps) {
         <div className="flex flex-col gap-4">
           <div className="rounded-2xl border border-line bg-bg-elev/30 p-5 flex flex-col gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono mb-1">Total commande</p>
+              <p className="text-xs text-ink-4 mb-1 font-medium">Total commande</p>
               <p className="text-2xl font-mono font-semibold text-ink">
                 {formatXOF(total)}
               </p>
-              <p className="text-[11px] text-ink-4 mt-1">
+              <p className="text-xs text-ink-4 mt-1">
                 {items.length} article{items.length !== 1 ? "s" : ""}
               </p>
             </div>

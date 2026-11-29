@@ -21,7 +21,7 @@ export function Badge({ children, className, color = "gray" }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md border",
+        "inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full border",
         colorMap[color],
         className
       )}
@@ -38,7 +38,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md",
+        "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap",
         config.bg,
         config.color
       )}
