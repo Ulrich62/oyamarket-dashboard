@@ -2,22 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { subMinutes } from "date-fns";
+import { publicCorsHeaders } from "@/lib/cors";
 
 function getCorsHeaders(req: NextRequest) {
-  const origin = req.headers.get("origin");
-  const headers: Record<string, string> = {
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  };
-
-  if (origin) {
-    headers["Access-Control-Allow-Origin"] = origin;
-    headers["Access-Control-Allow-Credentials"] = "true";
-  } else {
-    headers["Access-Control-Allow-Origin"] = "*";
-  }
-
-  return headers;
+  return publicCorsHeaders(req, "POST, OPTIONS");
 }
 
 export async function OPTIONS(req: NextRequest) {
@@ -30,12 +18,12 @@ export async function OPTIONS(req: NextRequest) {
  * Intègre une déduplication par fenêtre de 15 minutes pour éviter le spam.
  */
 const TrackSchema = z.object({
-  storeId: z.string().trim().min(1, "storeId requis"),
-  visitorId: z.string().trim().min(1, "visitorId requis"),
-  path: z.string().trim().min(1, "path requis"),
-  slug: z.string().trim().optional().nullable(),
-  referrer: z.string().trim().optional().nullable(),
-  device: z.string().trim().optional().nullable(),
+  storeId: z.string().trim().min(1, "storeId requis").max(100),
+  visitorId: z.string().trim().min(1, "visitorId requis").max(100),
+  path: z.string().trim().min(1, "path requis").max(500),
+  slug: z.string().trim().max(200).optional().nullable(),
+  referrer: z.string().trim().max(1000).optional().nullable(),
+  device: z.string().trim().max(50).optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -55,7 +43,7 @@ export async function POST(req: NextRequest) {
   const parsed = TrackSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Données invalides", details: parsed.error.flatten() },
+      { error: "Données invalides" },
       { status: 422, headers: corsHeaders }
     );
   }
@@ -114,7 +102,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true }, { status: 201, headers: corsHeaders });
-  } catch (err: any) {
+  } catch (err) {
     console.error("[Track API] Erreur d'enregistrement:", err);
     return NextResponse.json(
       { error: "Erreur serveur lors du tracking" },

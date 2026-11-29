@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { createOrderNotification } from "@/lib/notifications";
-import { sendMetaCapiLead } from "@/lib/actions/meta-capi";
+import { sendMetaCapiLead } from "@/lib/meta-capi";
+import { publicCorsHeaders } from "@/lib/cors";
 import { priceOrderItem, type PricedOrderItem } from "@/lib/order-pricing";
 import { normalizeBeninPhone } from "@/lib/phone";
 
@@ -11,20 +12,7 @@ const DUPLICATE_WINDOW_MS = 10 * 60 * 1000; // same phone + same product
 const MAX_ORDERS_PER_PHONE_PER_DAY = 5;
 
 function getCorsHeaders(req: NextRequest) {
-  const origin = req.headers.get("origin");
-  const headers: Record<string, string> = {
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  };
-
-  if (origin) {
-    headers["Access-Control-Allow-Origin"] = origin;
-    headers["Access-Control-Allow-Credentials"] = "true";
-  } else {
-    headers["Access-Control-Allow-Origin"] = "*";
-  }
-
-  return headers;
+  return publicCorsHeaders(req, "POST, OPTIONS");
 }
 
 export async function OPTIONS(req: NextRequest) {
@@ -56,17 +44,17 @@ const OrderSchema = z.object({
   storeId: z.string().trim().min(1, "storeId requis"),
   customerName: z.string().trim().min(2, "customerName requis").max(100),
   customerPhone: z.string().trim().min(1, "customerPhone requis").max(30),
-  customerCity: z.string().trim().optional().nullable(),
-  quartier: z.string().trim().optional().nullable(),
-  notes: z.string().trim().optional().nullable(),
-  eventId: z.string().trim().optional().nullable(),
-  fbc: z.string().trim().optional().nullable(),
-  fbp: z.string().trim().optional().nullable(),
+  customerCity: z.string().trim().max(100).optional().nullable(),
+  quartier: z.string().trim().max(200).optional().nullable(),
+  notes: z.string().trim().max(1000).optional().nullable(),
+  eventId: z.string().trim().max(100).optional().nullable(),
+  fbc: z.string().trim().max(500).optional().nullable(),
+  fbp: z.string().trim().max(500).optional().nullable(),
   items: z
     .array(
       z.object({
-        productId: z.string().trim().min(1),
-        packId: z.string().trim().optional().nullable(),
+        productId: z.string().trim().min(1).max(100),
+        packId: z.string().trim().max(100).optional().nullable(),
         quantity: z.number().int().positive().max(20).default(1),
         price: z.number().int().nonnegative().optional(),
       })
@@ -90,7 +78,7 @@ export async function POST(req: NextRequest) {
   const parsed = OrderSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Données invalides.", details: parsed.error.flatten().fieldErrors },
+      { error: "Données invalides.", fields: Object.keys(parsed.error.flatten().fieldErrors) },
       { status: 422, headers: corsHeaders }
     );
   }
@@ -119,7 +107,7 @@ export async function POST(req: NextRequest) {
   // Verify store exists and retrieve pixel / CAPI configuration
   const store = await prisma.store.findUnique({
     where: { id: storeId },
-    select: { id: true, pixelId: true, capiToken: true },
+    select: { id: true, pixelId: true, capiToken: true, currency: true },
   });
   if (!store) {
     return NextResponse.json(
@@ -162,32 +150,14 @@ export async function POST(req: NextRequest) {
       o.items.some((it) => productIds.includes(it.productId))
   );
   if (duplicate) {
-    // Same customer re-submitting (double tap, retry): return the existing order, no new notification / CAPI Lead
+    // Same customer re-submitting (double tap, retry): acknowledge without new notification / CAPI Lead.
+    // Only non-personal fields are returned (anyone knowing the phone number could hit this path).
     const existing = await prisma.order.findUnique({
       where: { id: duplicate.id },
-      select: {
-        id: true,
-        status: true,
-        totalAmount: true,
-        customerName: true,
-        customerCity: true,
-        createdAt: true,
-        items: {
-          select: {
-            id: true,
-            productId: true,
-            packId: true,
-            packName: true,
-            quantity: true,
-            unitsCount: true,
-            unitPrice: true,
-            totalPrice: true,
-          },
-        },
-      },
+      select: { id: true, status: true, totalAmount: true, createdAt: true },
     });
     return NextResponse.json(
-      { success: true, order: existing, duplicate: true, eventId: `lead_${duplicate.id}` },
+      { success: true, order: existing, duplicate: true },
       { status: 200, headers: corsHeaders }
     );
   }
@@ -251,50 +221,53 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // Trigger in-app notification & Web Push
-  createOrderNotification({
-    id: order.id,
-    storeId,
-    customerName,
-    totalAmount,
-    customerCity: customerCity ?? null,
-    items: computedItems.map((i) => ({
-      packName: i.packName,
-      quantity: i.quantity,
-    })),
-  }).catch((notifErr) => {
-    console.error("[Orders] Notification dispatch failed:", notifErr);
+  const leadEventId = eventId || `lead_${order.id}`;
+  const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || null;
+  const clientUserAgent = req.headers.get("user-agent") || null;
+  const sourceUrl = req.headers.get("referer") || undefined;
+  const firstProduct = products[0];
+
+  // Side effects run after the response; after() keeps the function alive on Vercel (waitUntil)
+  after(async () => {
+    await Promise.allSettled([
+      createOrderNotification({
+        id: order.id,
+        storeId,
+        customerName,
+        totalAmount,
+        customerCity: customerCity ?? null,
+        items: computedItems.map((i) => ({
+          packName: i.packName,
+          quantity: i.quantity,
+        })),
+      }).catch((notifErr) => {
+        console.error("[Orders] Notification dispatch failed:", notifErr);
+      }),
+      // Meta CAPI Lead (same event_id as the browser Pixel for deduplication)
+      store.pixelId && store.capiToken
+        ? sendMetaCapiLead({
+            pixelId: store.pixelId,
+            capiToken: store.capiToken,
+            orderId: order.id,
+            eventId: leadEventId,
+            customerName,
+            customerPhone,
+            customerCity: customerCity ?? undefined,
+            totalAmount,
+            currency: store.currency || "XOF",
+            fbc: fbc ?? undefined,
+            fbp: fbp ?? undefined,
+            clientIp,
+            clientUserAgent,
+            sourceUrl,
+            contentName: firstProduct?.name ?? "Commande OyaMarket",
+            contentIds: productIds,
+          }).then((r) => {
+            if ("error" in r && r.error) console.warn("[META CAPI Lead] Non-bloquant:", r.error);
+          })
+        : Promise.resolve(),
+    ]);
   });
-
-  // Meta CAPI : Déclenchement sécurisé du Lead côté serveur pour déduplication Pixel
-  const leadEventId = eventId || `lead_${order.id}_${Date.now()}`;
-  if (store.pixelId && store.capiToken) {
-    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || null;
-    const clientUserAgent = req.headers.get("user-agent") || null;
-    const sourceUrl = req.headers.get("referer") || undefined;
-    const firstProduct = products[0];
-
-    sendMetaCapiLead({
-      pixelId: store.pixelId,
-      capiToken: store.capiToken,
-      orderId: order.id,
-      eventId: leadEventId,
-      customerName,
-      customerPhone,
-      customerCity: customerCity ?? undefined,
-      totalAmount,
-      currency: "XOF",
-      fbc: fbc ?? undefined,
-      fbp: fbp ?? undefined,
-      clientIp,
-      clientUserAgent,
-      sourceUrl,
-      contentName: firstProduct?.name ?? "Commande OyaMarket",
-      contentIds: productIds,
-    }).catch((capiErr) => {
-      console.error("[META CAPI Lead] Erreur non-bloquante:", capiErr);
-    });
-  }
 
   return NextResponse.json({ success: true, order, eventId: leadEventId }, { status: 201, headers: corsHeaders });
 }

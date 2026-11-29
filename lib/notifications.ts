@@ -45,8 +45,8 @@ export async function createOrderNotification(order: OrderNotificationInput) {
       },
     });
 
-    // 2. Dispatch Web Push notification asynchronously
-    sendPushToStore(order.storeId, {
+    // 2. Dispatch Web Push (awaited: callers run this inside after())
+    await sendPushToStore(order.storeId, {
       title,
       body: message,
       icon: "/icon-192.png",

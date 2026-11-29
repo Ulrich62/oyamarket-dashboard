@@ -7,10 +7,12 @@ import { Plus, Package, ImageOff, ToggleLeft, ToggleRight, Star, ArrowRight } fr
 import { Button } from "@/components/ui/button";
 import { ToggleFeaturedButton } from "@/components/products/toggle-featured-button";
 import { DeleteProductButton } from "@/components/products/delete-product-button";
+import { redirectDeliveryToOrders } from "@/lib/role-guard";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProductsPage() {
+  await redirectDeliveryToOrders();
   let context;
   try {
     context = await getCurrentMemberContext();

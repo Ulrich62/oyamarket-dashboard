@@ -14,6 +14,7 @@ import { getCurrentMemberContext } from "@/lib/actions/store-context";
 import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RawDataExport } from "@/components/analytics/raw-data-export";
+import { redirectDeliveryToOrders } from "@/lib/role-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function AnalyticsPage({
 }: {
   searchParams: Promise<{ period?: string }>;
 }) {
+  await redirectDeliveryToOrders();
   let context;
   try {
     context = await getCurrentMemberContext();

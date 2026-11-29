@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useMediaUploader } from "@/lib/store/use-media-uploader";
+import { directUpload } from "@/lib/direct-upload";
 import { getVideoPosterUrl } from "@/lib/cloudinary-utils";
 import {
   X,
@@ -184,30 +185,15 @@ export function MediaUploadDrawer() {
     setIsUploading(true);
     setUploadProgress(20);
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("folder", "oyamarket/media");
-
     try {
-      setUploadProgress(60);
-      const res = await fetch("/api/v1/media/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      setUploadProgress(90);
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || "Échec de l'upload vers Cloudinary");
-      }
+      const data = await directUpload(file, "oyamarket/media", (p) => setUploadProgress(Math.max(20, p)));
 
       setUploadProgress(100);
       const isVideo = data.media?.resourceType === "video" || file.type.startsWith("video/");
       const resolvedPosterUrl = data.posterUrl || (isVideo ? getVideoPosterUrl(data.url) : null);
 
-      const completeMedia: MediaItem = {
-        ...data.media,
+      const completeMedia = {
+        ...(data.media as unknown as MediaItem),
         posterUrl: resolvedPosterUrl,
       };
 

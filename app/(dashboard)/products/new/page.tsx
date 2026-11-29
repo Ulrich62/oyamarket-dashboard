@@ -1,8 +1,10 @@
 import { ProductForm } from "@/components/products/product-form";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { redirectDeliveryToOrders } from "@/lib/role-guard";
 
-export default function NewProductPage() {
+export default async function NewProductPage() {
+  await redirectDeliveryToOrders();
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4">

@@ -102,6 +102,11 @@ model Order {
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   items         OrderItem[]
+
+  @@index([storeId, createdAt])
+  @@index([storeId, customerPhone, createdAt])
+  @@index([storeId, status])
+  @@index([assignedToId])
 }
 
 model OrderItem {
@@ -157,6 +162,7 @@ model StoreMember {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@unique([userId, storeId])
+  @@index([storeId])
 }
 
 model User {
@@ -206,7 +212,7 @@ model Notification {
   metadata  Json?
   createdAt DateTime @default(now())
 
-  @@index([storeId])
+  @@index([storeId, createdAt])
   @@index([isRead])
   @@index([createdAt])
 }
@@ -285,7 +291,7 @@ model SessionEvent {
   payload    Json?
   timestamp  DateTime    @default(now())
 
-  @@index([sessionId])
+  @@index([sessionId, timestamp])
   @@index([eventType])
   @@index([timestamp])
 }

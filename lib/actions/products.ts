@@ -1,9 +1,10 @@
 "use server";
 
-import { requireStoreId, requireRole } from "@/lib/actions/store-context";
+import { requireRole } from "@/lib/actions/store-context";
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -20,24 +21,105 @@ function generateSlug(text: string): string {
 // ─── Schemas de validation ────────────────────────────────────────────────────
 
 const ProductSchema = z.object({
-  name: z.string().min(1, "Le nom est requis"),
-  slug: z.string().optional().nullable(),
-  category: z.string().optional().nullable(),
+  name: z.string().min(1, "Le nom est requis").max(200),
+  slug: z.string().max(200).optional().nullable(),
+  category: z.string().max(100).optional().nullable(),
   price: z.coerce.number().int().positive("Le prix doit être positif"),
   compareAtPrice: z.coerce.number().int().nonnegative().optional().nullable(),
   costPrice: z.coerce.number().int().nonnegative().optional().nullable(),
-  stock: z.coerce.number().int().nonnegative().default(100),
+  // Can be negative after confirmed orders beyond stock (oversell signal)
+  stock: z.coerce.number().int().min(-1_000_000).max(1_000_000).default(100),
   isActive: z.coerce.boolean().default(true),
-  imageUrl: z.string().optional().nullable().or(z.literal("")),
+  imageUrl: z
+    .string()
+    .max(2000)
+    .refine((v) => v === "" || /^https:\/\//.test(v) || v.startsWith("/"), "URL d'image invalide (https requis)")
+    .optional()
+    .nullable(),
   isFeatured: z.coerce.boolean().default(false),
   featuredOrder: z.coerce.number().int().default(0),
   landingData: z.any().optional().nullable(),
 });
 
+const PackSchema = z.object({
+  id: z.string().optional().nullable(),
+  name: z.string().max(200).optional().nullable(),
+  subtitle: z.string().max(300).optional().nullable(),
+  badge: z.string().max(100).optional().nullable(),
+  quantity: z.coerce.number().int().min(1).max(1000),
+  price: z.coerce.number().int().positive(),
+  compareAtPrice: z.coerce.number().int().nonnegative().optional().nullable(),
+  isPopular: z.coerce.boolean().optional(),
+});
+type PackInput = z.infer<typeof PackSchema>;
+
+/**
+ * Packs from the form. `undefined` = field absent (leave packs untouched),
+ * `{ error }` = present but invalid (never wipe packs on a bad payload).
+ */
+function parsePacks(formData: FormData): PackInput[] | undefined | { error: string } {
+  const rawPacks = formData.get("packs");
+  if (typeof rawPacks !== "string") return undefined;
+  if (!rawPacks.trim()) return [];
+  let json: unknown;
+  try {
+    json = JSON.parse(rawPacks);
+  } catch {
+    return { error: "Packs invalides." };
+  }
+  const parsed = z.array(PackSchema).max(20).safeParse(json);
+  if (!parsed.success) return { error: "Packs invalides (quantité et prix positifs requis)." };
+  return parsed.data;
+}
+
+function packData(pack: PackInput, idx: number, productName: string) {
+  return {
+    name: pack.name || `${pack.quantity}x ${productName}`,
+    subtitle: pack.subtitle || null,
+    badge: pack.badge || null,
+    quantity: pack.quantity,
+    price: pack.price,
+    compareAtPrice: pack.compareAtPrice ?? null,
+    isPopular: Boolean(pack.isPopular),
+    position: idx,
+  };
+}
+
+/** Upserts packs by id so existing pack ids (used by storefronts and orders) stay stable. */
+async function syncPacks(
+  tx: Prisma.TransactionClient,
+  productId: string,
+  productName: string,
+  packs: PackInput[]
+) {
+  const existing = await tx.productPack.findMany({ where: { productId }, select: { id: true } });
+  const existingIds = new Set(existing.map((p) => p.id));
+  const keptIds = new Set<string>();
+
+  for (const [idx, pack] of packs.entries()) {
+    const data = packData(pack, idx, productName);
+    if (pack.id && existingIds.has(pack.id)) {
+      keptIds.add(pack.id);
+      await tx.productPack.update({ where: { id: pack.id }, data });
+    } else {
+      await tx.productPack.create({ data: { ...data, productId } });
+    }
+  }
+
+  const removed = [...existingIds].filter((id) => !keptIds.has(id));
+  if (removed.length > 0) {
+    await tx.productPack.deleteMany({ where: { productId, id: { in: removed } } });
+  }
+}
+
+function landingJson(value: unknown) {
+  return value === null || value === undefined ? Prisma.DbNull : (value as Prisma.InputJsonValue);
+}
+
 // ─── Server Actions — Products ────────────────────────────────────────────────
 
 export async function getProducts() {
-  const storeId = await requireStoreId();
+  const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
   return prisma.product.findMany({
     where: { storeId, deletedAt: null },
     include: {
@@ -48,7 +130,7 @@ export async function getProducts() {
 }
 
 export async function getProduct(id: string) {
-  const storeId = await requireStoreId();
+  const storeId = (await requireRole(["ADMIN", "STAFF"])).storeId;
   return prisma.product.findFirst({
     where: { id, storeId, deletedAt: null },
     include: {
@@ -71,15 +153,8 @@ export async function createProduct(formData: FormData) {
       }
     }
 
-    let packsParsed: any[] = [];
-    const rawPacks = formData.get("packs");
-    if (typeof rawPacks === "string" && rawPacks.trim()) {
-      try {
-        packsParsed = JSON.parse(rawPacks);
-      } catch {
-        // Ignorer erreur de parse JSON
-      }
-    }
+    const packsParsed = parsePacks(formData);
+    if (packsParsed && "error" in packsParsed) return { error: packsParsed.error };
 
     const rawName = String(formData.get("name") || "").trim();
     const rawSlugInput = formData.get("slug") ? String(formData.get("slug")).trim() : "";
@@ -117,12 +192,11 @@ export async function createProduct(formData: FormData) {
       where: {
         storeId,
         slug: finalSlug,
-        deletedAt: null,
       },
     });
 
     if (existing) {
-      return { error: { slug: ["Cet identifiant URL (slug) est déjà utilisé par un autre produit."] } };
+      return { error: { slug: ["Cet identifiant URL (slug) est déjà utilisé par un autre produit (éventuellement archivé)."] } };
     }
 
     const product = await prisma.$transaction(async (tx) => {
@@ -140,23 +214,13 @@ export async function createProduct(formData: FormData) {
           imageUrl: data.imageUrl || null,
           isFeatured: data.isFeatured,
           featuredOrder: data.featuredOrder,
-          landingData: data.landingData || null,
+          landingData: landingJson(data.landingData),
         },
       });
 
-      if (Array.isArray(packsParsed) && packsParsed.length > 0) {
+      if (packsParsed && packsParsed.length > 0) {
         await tx.productPack.createMany({
-          data: packsParsed.map((pack, idx) => ({
-            productId: p.id,
-            name: pack.name || `${pack.quantity || 1}x ${p.name}`,
-            subtitle: pack.subtitle || null,
-            badge: pack.badge || null,
-            quantity: Number(pack.quantity) || 1,
-            price: Number(pack.price) || p.price,
-            compareAtPrice: pack.compareAtPrice ? Number(pack.compareAtPrice) : null,
-            isPopular: Boolean(pack.isPopular),
-            position: idx,
-          })),
+          data: packsParsed.map((pack, idx) => ({ ...packData(pack, idx, p.name), productId: p.id })),
         });
       }
 
@@ -165,9 +229,9 @@ export async function createProduct(formData: FormData) {
 
     revalidatePath("/products");
     return { success: true, product };
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in createProduct:", error);
-    return { error: error.message || "Erreur interne lors de la création du produit" };
+    return { error: "Erreur interne lors de la création du produit" };
   }
 }
 
@@ -185,15 +249,8 @@ export async function updateProduct(id: string, formData: FormData) {
       }
     }
 
-    let packsParsed: any[] = [];
-    const rawPacks = formData.get("packs");
-    if (typeof rawPacks === "string" && rawPacks.trim()) {
-      try {
-        packsParsed = JSON.parse(rawPacks);
-      } catch {
-        // Ignorer erreur de parse JSON
-      }
-    }
+    const packsParsed = parsePacks(formData);
+    if (packsParsed && "error" in packsParsed) return { error: packsParsed.error };
 
     const rawName = String(formData.get("name") || "").trim();
     const rawSlugInput = formData.get("slug") ? String(formData.get("slug")).trim() : "";
@@ -226,6 +283,9 @@ export async function updateProduct(id: string, formData: FormData) {
 
     const data = parsed.data;
     const finalSlug = data.slug || generateSlug(data.name);
+    const stockInitial = formData.get("stockInitial");
+    const stockSubmitted = rawStock !== null && rawStock !== "";
+    const stockChanged = stockSubmitted && (stockInitial === null || Number(stockInitial) !== data.stock);
 
     // Vérifier l'unicité du slug pour un autre produit
     const existing = await prisma.product.findFirst({
@@ -233,12 +293,11 @@ export async function updateProduct(id: string, formData: FormData) {
         storeId,
         slug: finalSlug,
         id: { not: id },
-        deletedAt: null,
       },
     });
 
     if (existing) {
-      return { error: { slug: ["Cet identifiant URL (slug) est déjà utilisé par un autre produit de votre boutique."] } };
+      return { error: { slug: ["Cet identifiant URL (slug) est déjà utilisé par un autre produit de votre boutique (éventuellement archivé)."] } };
     }
 
     const product = await prisma.$transaction(async (tx) => {
@@ -251,32 +310,19 @@ export async function updateProduct(id: string, formData: FormData) {
           price: data.price,
           compareAtPrice: data.compareAtPrice ?? null,
           costPrice: data.costPrice ?? null,
-          stock: data.stock,
+          ...(stockChanged ? { stock: data.stock } : {}),
           isActive: data.isActive,
           imageUrl: data.imageUrl || null,
           isFeatured: data.isFeatured,
           featuredOrder: data.featuredOrder,
-          landingData: data.landingData !== undefined ? data.landingData : undefined,
+          ...(data.landingData !== undefined && data.landingData !== null
+            ? { landingData: landingJson(data.landingData) }
+            : {}),
         },
       });
 
-      if (Array.isArray(packsParsed)) {
-        await tx.productPack.deleteMany({ where: { productId: id } });
-        if (packsParsed.length > 0) {
-          await tx.productPack.createMany({
-            data: packsParsed.map((pack, idx) => ({
-              productId: id,
-              name: pack.name || `${pack.quantity || 1}x ${p.name}`,
-              subtitle: pack.subtitle || null,
-              badge: pack.badge || null,
-              quantity: Number(pack.quantity) || 1,
-              price: Number(pack.price) || p.price,
-              compareAtPrice: pack.compareAtPrice ? Number(pack.compareAtPrice) : null,
-              isPopular: Boolean(pack.isPopular),
-              position: idx,
-            })),
-          });
-        }
+      if (packsParsed !== undefined) {
+        await syncPacks(tx, id, p.name, packsParsed);
       }
 
       return p;
@@ -285,9 +331,9 @@ export async function updateProduct(id: string, formData: FormData) {
     revalidatePath("/products");
     revalidatePath(`/products/${id}`);
     return { success: true, product };
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in updateProduct:", error);
-    return { error: error.message || "Erreur interne lors de la mise à jour du produit" };
+    return { error: "Erreur interne lors de la mise à jour du produit" };
   }
 }
 
@@ -314,6 +360,9 @@ export async function deleteProduct(id: string) {
 
   try {
     // Vérifier si le produit a déjà des commandes enregistrées
+    const product = await prisma.product.findFirst({ where: { id, storeId }, select: { id: true } });
+    if (!product) return { error: "Produit introuvable" };
+
     const orderItemsCount = await prisma.orderItem.count({
       where: { productId: id },
     });
@@ -328,6 +377,8 @@ export async function deleteProduct(id: string) {
           deletedAt: new Date(),
           isActive: false,
           isFeatured: false,
+          // Free the slug so a new product can reuse it
+          slug: `archived-${id}`,
         },
       });
     } else {
@@ -345,8 +396,8 @@ export async function deleteProduct(id: string) {
     revalidatePath("/products");
     revalidatePath("/");
     return { success: true };
-  } catch (error: any) {
+  } catch (error) {
     console.error("[deleteProduct] Error:", error);
-    return { error: error?.message || "Échec de la suppression du produit" };
+    return { error: "Échec de la suppression du produit" };
   }
 }
