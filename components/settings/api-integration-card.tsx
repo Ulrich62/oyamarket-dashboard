@@ -29,7 +29,7 @@ export function ApiIntegrationCard({ storeId }: { storeId: string }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Store ID */}
         <div className="flex flex-col gap-1.5">
-          <label className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono">
+          <label className="block text-xs text-ink-3 font-medium">
             ID de la Boutique (storeId)
           </label>
           <div className="flex items-center gap-2 rounded-lg bg-bg-elev border border-line p-1 pl-3">
@@ -45,7 +45,7 @@ export function ApiIntegrationCard({ storeId }: { storeId: string }) {
 
         {/* API Endpoint */}
         <div className="flex flex-col gap-1.5">
-          <label className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono">
+          <label className="block text-xs text-ink-3 font-medium">
             Point de terminaison (POST)
           </label>
           <div className="flex items-center gap-2 rounded-lg bg-bg-elev border border-line p-1 pl-3">
@@ -63,12 +63,12 @@ export function ApiIntegrationCard({ storeId }: { storeId: string }) {
       {/* Code Snippet */}
       <div className="rounded-xl border border-line-soft bg-bg p-4 relative overflow-hidden group">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] font-mono uppercase text-ink-4">Exemple d'envoi (JavaScript)</span>
-          <a href="#" className="text-[11px] text-accent hover:underline flex items-center gap-1">
+          <span className="text-xs font-mono uppercase text-ink-4">Exemple d'envoi (JavaScript)</span>
+          <a href="#" className="text-xs text-accent hover:underline flex items-center gap-1">
             Documentation complète <ExternalLink className="w-3 h-3" />
           </a>
         </div>
-        <pre className="text-[11px] font-mono text-ink-3 overflow-x-auto whitespace-pre">
+        <pre className="text-xs font-mono text-ink-3 overflow-x-auto whitespace-pre">
 {`const payload = {
   storeId: "${storeId}",
   customerName: "Adama Traoré",

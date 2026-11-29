@@ -161,7 +161,7 @@ function EndpointCard({ ep }: { ep: Endpoint }) {
         className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-bg-elev/60 transition-colors text-left"
       >
         <span
-          className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-mono font-bold tracking-wider ${methodColor}`}
+          className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-mono font-bold tracking-wider ${methodColor}`}
         >
           {ep.method}
         </span>
@@ -184,7 +184,7 @@ function EndpointCard({ ep }: { ep: Endpoint }) {
           {/* Params / Body */}
           {(ep.params || ep.body) && (
             <div>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono mb-2">
+              <p className="text-xs text-ink-4 mb-2 font-medium">
                 {ep.params ? "Query params" : "Request body (JSON)"}
               </p>
               <div className="rounded-lg border border-line overflow-x-auto">
@@ -204,9 +204,9 @@ function EndpointCard({ ep }: { ep: Endpoint }) {
                         <td className="px-3 py-2 text-blue-400 font-mono whitespace-nowrap">{p.type}</td>
                         <td className="px-3 py-2 whitespace-nowrap">
                           {p.required ? (
-                            <span className="text-accent text-[10px] font-bold">OUI</span>
+                            <span className="text-accent text-[11px] font-bold">OUI</span>
                           ) : (
-                            <span className="text-ink-4 text-[10px]">non</span>
+                            <span className="text-ink-4 text-[11px]">non</span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-ink-3 min-w-[180px]">{p.description}</td>
@@ -221,22 +221,22 @@ function EndpointCard({ ep }: { ep: Endpoint }) {
           {/* Code Example */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono">
+              <p className="text-xs text-ink-4 font-medium">
                 Exemple (JavaScript)
               </p>
               <CopyButton text={ep.example} label="l'exemple" />
             </div>
-            <pre className="rounded-lg bg-bg border border-line p-3 text-[11px] font-mono text-ink-3 overflow-x-auto whitespace-pre">
+            <pre className="rounded-lg bg-bg border border-line p-3 text-xs font-mono text-ink-3 overflow-x-auto whitespace-pre">
               {ep.example}
             </pre>
           </div>
 
           {/* Response */}
           <div>
-            <p className="text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono mb-2">
+            <p className="text-xs text-ink-4 mb-2 font-medium">
               Réponse (200/201)
             </p>
-            <pre className="rounded-lg bg-bg border border-line p-3 text-[11px] font-mono text-green-400/80 overflow-x-auto whitespace-pre">
+            <pre className="rounded-lg bg-bg border border-line p-3 text-xs font-mono text-green-400/80 overflow-x-auto whitespace-pre">
               {ep.response}
             </pre>
           </div>
@@ -272,7 +272,7 @@ export function DeveloperTab({ storeId }: { storeId: string }) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono">
+            <label className="block text-xs text-ink-3 font-medium">
               Store ID
             </label>
             <div className="flex items-center gap-2 rounded-lg bg-bg-elev border border-line p-1 pl-3">
@@ -291,7 +291,7 @@ export function DeveloperTab({ storeId }: { storeId: string }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono">
+            <label className="block text-xs text-ink-3 font-medium">
               Base URL
             </label>
             <div className="flex items-center gap-2 rounded-lg bg-bg-elev border border-line p-1 pl-3">
@@ -310,7 +310,7 @@ export function DeveloperTab({ storeId }: { storeId: string }) {
             href="https://github.com/Ulrich62/oyamarket-dashboard#api"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[11px] text-ink-3 hover:text-ink transition-colors flex items-center gap-1"
+            className="text-xs text-ink-3 hover:text-ink transition-colors flex items-center gap-1"
           >
             Documentation GitHub <ExternalLink className="w-3 h-3" />
           </a>
@@ -323,14 +323,14 @@ export function DeveloperTab({ storeId }: { storeId: string }) {
 
       {/* Tracking Meta note */}
       <div className="rounded-xl border border-line-soft bg-accent/5 p-4 flex flex-col gap-2">
-        <p className="text-[11px] font-mono uppercase tracking-wider text-accent">
+        <p className="text-xs font-mono uppercase tracking-wider text-accent">
           🔥 Tracking Meta — important
         </p>
         <p className="text-[12px] text-ink-3">
-          Passez les cookies <code className="text-accent bg-accent/10 px-1 rounded text-[11px]">_fbc</code> et{" "}
-          <code className="text-accent bg-accent/10 px-1 rounded text-[11px]">_fbp</code> dans chaque commande pour
+          Passez les cookies <code className="text-accent bg-accent/10 px-1 rounded text-xs">_fbc</code> et{" "}
+          <code className="text-accent bg-accent/10 px-1 rounded text-xs">_fbp</code> dans chaque commande pour
           activer le matching côté serveur (CAPI). L&apos;événement{" "}
-          <code className="text-accent bg-accent/10 px-1 rounded text-[11px]">Purchase</code> est envoyé
+          <code className="text-accent bg-accent/10 px-1 rounded text-xs">Purchase</code> est envoyé
           automatiquement lorsqu&apos;une commande passe au statut <strong className="text-ink">Livrée</strong>.
         </p>
       </div>

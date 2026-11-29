@@ -1,81 +1,112 @@
 "use client";
 
 import { Search, UploadCloud, Menu } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useMediaUploader } from "@/lib/store/use-media-uploader";
 import { NotificationCenter } from "@/components/notifications/notification-center";
 import { PwaInstallButton } from "@/components/pwa/pwa-install-button";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { initials, type MemberRole, type SessionUser } from "@/lib/navigation";
 
 interface TopbarProps {
   currentStoreId?: string;
+  role: MemberRole;
+  user: SessionUser;
   onOpenMobileNav?: () => void;
 }
 
-export function Topbar({ currentStoreId, onOpenMobileNav }: TopbarProps) {
-  const [mounted, setMounted] = useState(false);
+/**
+ * Barre du haut. La recherche est désormais réelle : elle ouvre la liste des commandes
+ * filtrée par nom, téléphone ou numéro de commande (raccourci ⌘K / Ctrl+K ou « / »).
+ */
+export function Topbar({ currentStoreId, role, user, onOpenMobileNav }: TopbarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { openUploader } = useMediaUploader();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const urlQuery = pathname === "/orders" ? searchParams.get("q") ?? "" : "";
+  const [draft, setDraft] = useState<string | null>(null);
+  const query = draft ?? urlQuery;
+  const [isMac, setIsMac] = useState(true);
 
   useEffect(() => {
-    setMounted(true);
+    setIsMac(/Mac|iPhone|iPad/.test(navigator.platform));
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
+        e.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    setDraft(null);
+    router.push(q ? `/orders?status=ALL&q=${encodeURIComponent(q)}` : "/orders");
+    inputRef.current?.blur();
+  };
+
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line-soft bg-bg/85 backdrop-blur-md px-3 sm:px-6 gap-2">
-      {/* Left: Hamburger (mobile) + Search Bar */}
-      <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-[480px]">
-        {/* Mobile Hamburger Menu Toggle */}
-        <button
-          onClick={onOpenMobileNav}
-          className="md:hidden p-2 -ml-1 text-ink-3 hover:text-ink rounded-lg hover:bg-bg-elev transition-colors shrink-0"
-          aria-label="Ouvrir le menu"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
+    <header className="sticky top-0 z-30 flex h-14 md:h-16 shrink-0 items-center gap-2 border-b border-line bg-bg/85 px-3 backdrop-blur-md sm:px-6">
+      <button
+        type="button"
+        onClick={onOpenMobileNav}
+        className="-ml-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-2 hover:bg-bg-elev-2 md:hidden"
+        aria-label="Ouvrir le menu"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
 
-        {/* Search Bar */}
-        <div className="relative w-full min-w-0">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 sm:pl-3">
-            <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-ink-3" aria-hidden="true" />
-          </div>
-          <input
-            type="text"
-            className="block w-full rounded-xl border border-line bg-bg-elev py-1.5 sm:py-2 pl-8 sm:pl-9 pr-3 sm:pr-14 text-[12px] sm:text-[13px] text-ink placeholder:text-ink-4 transition-colors duration-150 focus:border-ink-4 focus:bg-bg-elev-2 focus:outline-none truncate"
-            placeholder="Rechercher..."
-          />
-          {mounted && (
-            <div className="absolute inset-y-0 right-0 hidden sm:flex items-center pr-2">
-              <kbd className="inline-flex items-center rounded border border-line px-1.5 font-mono text-[10px] font-medium text-ink-4">
-                ⌘ K
-              </kbd>
-            </div>
-          )}
-        </div>
-      </div>
+      <form role="search" onSubmit={submit} className="relative min-w-0 flex-1 md:max-w-[440px]">
+        <label htmlFor="global-search" className="sr-only">
+          Rechercher une commande
+        </label>
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-4" aria-hidden="true" />
+        <input
+          ref={inputRef}
+          id="global-search"
+          type="search"
+          value={query}
+          onChange={(e) => setDraft(e.target.value)}
+          enterKeyHint="search"
+          placeholder={role === "DELIVERY" ? "Client, téléphone…" : "Commande, client, téléphone…"}
+          className="h-10 w-full rounded-xl border border-line bg-bg-elev pl-9 pr-3 text-[14px] text-ink placeholder:text-ink-4 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15 sm:pr-14"
+        />
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-ink-4 sm:block">
+          {isMac ? "⌘K" : "Ctrl K"}
+        </kbd>
+      </form>
 
-      {/* Right: Actions */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-        {/* PWA Install Button */}
+      <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
         <PwaInstallButton />
-
-        {/* Cloudinary Uploader Trigger Icon Button */}
-        <button
-          onClick={() => openUploader()}
-          title="Uploader un média (Cloudinary)"
-          aria-label="Uploader un média sur Cloudinary"
-          className="relative text-ink-3 hover:text-ink transition-colors p-1.5 sm:p-2 rounded-lg hover:bg-bg-elev cursor-pointer"
-        >
-          <UploadCloud className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-        </button>
-
-        {/* Notification Bell */}
+        {role !== "DELIVERY" && (
+          <button
+            type="button"
+            onClick={() => openUploader()}
+            title="Téléverser un média"
+            aria-label="Téléverser un média"
+            className="hidden h-10 w-10 items-center justify-center rounded-xl text-ink-3 hover:bg-bg-elev-2 hover:text-ink sm:inline-flex"
+          >
+            <UploadCloud className="h-5 w-5" />
+          </button>
+        )}
+        <ThemeToggle className="md:hidden" />
         <NotificationCenter storeId={currentStoreId} />
-
-        {/* User Avatar */}
-        <div className="flex items-center gap-2 border-l border-line pl-2 sm:pl-3 ml-0.5 sm:ml-1">
-          <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-[11px] sm:text-xs font-bold shadow-md select-none">
-            AD
-          </div>
-        </div>
+        <span
+          className="ml-1 hidden h-9 w-9 select-none items-center justify-center rounded-full bg-accent/15 text-[13px] font-bold text-accent sm:flex"
+          title={user.name || user.email || undefined}
+          aria-hidden="true"
+        >
+          {initials(user)}
+        </span>
       </div>
     </header>
   );

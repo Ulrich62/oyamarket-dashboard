@@ -1,12 +1,13 @@
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { getUserStores, requireStoreId } from "@/lib/actions/store-context";
+import { auth } from "@/auth";
 
 export default async function AppLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const stores = await getUserStores();
+  const [stores, session] = await Promise.all([getUserStores(), auth()]);
   let currentStoreId = "";
   try {
     currentStoreId = await requireStoreId();
@@ -14,5 +15,11 @@ export default async function AppLayout({
     // Aucune boutique
   }
 
-  return <DashboardLayout stores={stores} currentStoreId={currentStoreId}>{children}</DashboardLayout>;
+  const user = { name: session?.user?.name ?? null, email: session?.user?.email ?? null };
+
+  return (
+    <DashboardLayout stores={stores} currentStoreId={currentStoreId} user={user}>
+      {children}
+    </DashboardLayout>
+  );
 }

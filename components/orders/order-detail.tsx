@@ -176,7 +176,7 @@ export function OrderDetail({
   }) => (
     <div className="flex items-center justify-between py-3 border-b border-line-soft last:border-0 group">
       <div className="flex-1 min-w-0 pr-3">
-        <span className="text-[10px] uppercase tracking-[0.14em] text-ink-4 font-mono block mb-1">
+        <span className="text-xs text-ink-4 block mb-1 font-medium">
           {label}
         </span>
         {editing === field ? (
@@ -313,11 +313,11 @@ export function OrderDetail({
                   <div>
                     <p className="text-[13px] font-medium text-ink">{item.product.name}</p>
                     {item.packName ? (
-                      <p className="text-[11px] text-emerald-400 font-medium">
+                      <p className="text-xs text-emerald-400 font-medium">
                         Pack : {item.packName} ({item.unitsCount} {item.unitsCount > 1 ? "unités" : "unité"})
                       </p>
                     ) : (
-                      <p className="text-[11px] text-ink-4">
+                      <p className="text-xs text-ink-4">
                         {item.quantity} × {formatXOF(item.unitPrice || item.price)}
                       </p>
                     )}
@@ -328,7 +328,7 @@ export function OrderDetail({
                     {formatXOF(item.totalPrice || item.price)}
                   </p>
                   {item.packName && (
-                    <span className="text-[10px] text-ink-4">
+                    <span className="text-[11px] text-ink-4">
                       {item.quantity} {item.quantity > 1 ? "packs" : "pack"}
                     </span>
                   )}
@@ -351,7 +351,7 @@ export function OrderDetail({
       <div className="flex flex-col gap-4">
         {/* Statut COD */}
         <div className="rounded-2xl border border-line bg-bg-elev/30 p-5">
-          <p className="text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono mb-3">Statut de la commande</p>
+          <p className="text-xs text-ink-4 mb-3 font-medium">Statut de la commande</p>
 
           <div className="relative">
             <button
@@ -364,7 +364,7 @@ export function OrderDetail({
             </button>
 
             {statusDropdown && (
-              <div className="absolute top-full left-0 right-0 mt-1 z-20 rounded-xl border border-line bg-[#111] shadow-xl overflow-hidden">
+              <div className="absolute top-full left-0 right-0 mt-1 z-20 rounded-xl border border-line bg-surface shadow-xl overflow-hidden">
                 {STATUS_OPTIONS.map((opt) => (
                   <button
                     key={opt.value}
@@ -387,12 +387,12 @@ export function OrderDetail({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-emerald-400" />
-              <p className="text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono">
+              <p className="text-xs text-ink-4 font-medium">
                 Livreur COD Assigné
               </p>
             </div>
             {assignedDriver && (
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
                 Assigné
               </span>
             )}
@@ -410,14 +410,14 @@ export function OrderDetail({
                     isAssigning && "opacity-60 cursor-not-allowed"
                   )}
                 >
-                  <option value="unassigned" className="bg-[#121214] text-ink-4">
+                  <option value="unassigned" className="bg-surface text-ink-4">
                     -- Non assigné (Aucun livreur) --
                   </option>
                   {deliveryAgents?.map((agent) => (
                     <option
                       key={agent.id}
                       value={agent.userId}
-                      className="bg-[#121214] text-ink"
+                      className="bg-surface text-ink"
                     >
                       {agent.user.name || agent.user.email} (
                       {agent.role === "DELIVERY" ? "Livreur" : "Staff"}
@@ -434,14 +434,14 @@ export function OrderDetail({
                     <span className="font-semibold text-xs text-ink">
                       {assignedDriver.user.name || assignedDriver.user.email}
                     </span>
-                    <span className="text-[10px] text-ink-4 font-mono">
+                    <span className="text-[11px] text-ink-4 font-mono">
                       {assignedDriver.role === "DELIVERY" ? "Livreur" : "Staff"}
                     </span>
                   </div>
 
                   {assignedDriver.user.phone && (
                     <div className="flex items-center justify-between pt-1 border-t border-line-soft">
-                      <span className="text-[11px] font-mono text-ink-3">
+                      <span className="text-xs font-mono text-ink-3">
                         {assignedDriver.user.phone}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -474,7 +474,7 @@ export function OrderDetail({
               </div>
               <div>
                 <p className="text-xs font-semibold text-ink">Votre mission de livraison</p>
-                <p className="text-[11px] text-ink-4 mt-0.5">
+                <p className="text-xs text-ink-4 mt-0.5">
                   Cette commande vous est directement assignée pour livraison.
                 </p>
               </div>
@@ -484,7 +484,7 @@ export function OrderDetail({
 
         {/* Metadata */}
         <div className="rounded-2xl border border-line bg-bg-elev/30 p-5 flex flex-col gap-3">
-          <p className="text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono">Détails</p>
+          <p className="text-xs text-ink-4 font-medium">Détails</p>
           <div className="flex flex-col gap-2">
             <div className="flex justify-between text-[12px]">
               <span className="text-ink-3">Créée le</span>
@@ -496,7 +496,7 @@ export function OrderDetail({
             </div>
             <div className="flex justify-between text-[12px]">
               <span className="text-ink-3">Référence</span>
-              <span className="text-ink font-mono text-[10px] bg-bg-elev px-1.5 py-0.5 rounded">
+              <span className="text-ink font-mono text-[11px] bg-bg-elev px-1.5 py-0.5 rounded">
                 #{order.id.slice(-8).toUpperCase()}
               </span>
             </div>
@@ -569,7 +569,7 @@ export function OrderDetail({
 
             {/* Suggestions rapides en 1 clic */}
             <div className="flex flex-col gap-1">
-              <span className="text-[10px] text-ink-4 font-mono uppercase tracking-wider">
+              <span className="text-[11px] text-ink-4 font-mono uppercase tracking-wider">
                 Suggestions rapides :
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -587,7 +587,7 @@ export function OrderDetail({
                       setPendingNote(preset);
                       setNoteError("");
                     }}
-                    className="text-[11px] px-2.5 py-1 rounded-lg bg-bg-elev hover:bg-bg-elev-2 border border-line text-ink-3 hover:text-ink transition-colors cursor-pointer text-left"
+                    className="text-xs px-2.5 py-1 rounded-lg bg-bg-elev hover:bg-bg-elev-2 border border-line text-ink-3 hover:text-ink transition-colors cursor-pointer text-left"
                   >
                     + {preset}
                   </button>
@@ -614,7 +614,7 @@ export function OrderDetail({
                   }
                   handleStatusChange("PENDING_CONFIRMATION", pendingNote.trim());
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-yellow-400 hover:bg-yellow-300 text-black transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
               >
                 {isPending ? "Enregistrement..." : "Confirmer la mise en attente"}
               </button>

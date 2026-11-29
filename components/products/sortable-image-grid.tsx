@@ -84,14 +84,14 @@ export function SortableImageGrid({
   return (
     <div className={cn("space-y-2", className)}>
       {images.length > 1 && (
-        <div className="flex items-center justify-between text-[11px] text-ink-3 px-0.5">
+        <div className="flex items-center justify-between text-xs text-ink-3 px-0.5">
           <span className="flex items-center gap-1.5 font-medium text-ink-2">
             <GripVertical className="w-3.5 h-3.5 text-primary" />
             <span>
               {images.length} {images.length > 1 ? "images" : "image"} • Glissez-déposez une image pour changer son ordre
             </span>
           </span>
-          <span className="text-[10px] text-ink-4 hidden sm:inline">
+          <span className="text-[11px] text-ink-4 hidden sm:inline">
             Astuce : vous pouvez aussi utiliser les flèches ◀ ▶ au survol
           </span>
         </div>
@@ -129,7 +129,7 @@ export function SortableImageGrid({
               />
 
               {/* Position badge with drag grip */}
-              <div className="absolute top-2 left-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-white text-[11px] font-semibold shadow-xs pointer-events-none">
+              <div className="absolute top-2 left-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-white text-xs font-semibold shadow-xs pointer-events-none">
                 <GripVertical className="w-3 h-3 text-white/70" />
                 <span>#{idx + 1}</span>
               </div>
@@ -160,7 +160,7 @@ export function SortableImageGrid({
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
 
-                  <span className="text-[10px] text-white/80 font-medium">
+                  <span className="text-[11px] text-white/80 font-medium">
                     Glisser
                   </span>
 

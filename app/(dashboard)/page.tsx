@@ -12,6 +12,8 @@ import {
   Plus,
   Package,
   ChartColumn,
+  ArrowRight,
+  CheckCircle2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -56,132 +58,125 @@ export default async function DashboardPage({
   ];
 
   const KPI_CARDS = [
-    {
-      label: "CA Encaissé",
-      value: formatXOF(kpis.revenue),
-      icon: <TrendingUp className="w-4 h-4" />,
-      color: "text-accent",
-      bg: "bg-accent/10",
-    },
-    {
-      label: "Taux de closing",
-      value: `${kpis.closingRate}%`,
-      icon: <Percent className="w-4 h-4" />,
-      color: "text-green-400",
-      bg: "bg-green-400/10",
-    },
-    {
-      label: "Commandes totales",
-      value: kpis.totalOrders,
-      icon: <ShoppingCart className="w-4 h-4" />,
-      color: "text-blue-400",
-      bg: "bg-blue-400/10",
-    },
-    {
-      label: "Action requise",
-      value: kpis.pendingAction,
-      icon: <AlertCircle className="w-4 h-4" />,
-      color: "text-yellow-400",
-      bg: "bg-yellow-400/10",
-      highlight: kpis.pendingAction > 0,
-    },
+    { label: "CA encaissé", value: formatXOF(kpis.revenue), icon: TrendingUp, tone: "text-accent bg-accent/12" },
+    { label: "Taux de closing", value: `${kpis.closingRate}%`, icon: Percent, tone: "text-green-400 bg-green-400/12" },
+    { label: "Commandes", value: kpis.totalOrders.toLocaleString("fr-FR"), icon: ShoppingCart, tone: "text-blue-400 bg-blue-400/12" },
+    { label: "Livrées", value: kpis.deliveredCount.toLocaleString("fr-FR"), icon: Package, tone: "text-purple-400 bg-purple-400/12" },
   ];
 
-  return (
-    <div className="flex flex-col gap-6 sm:gap-8">
-      {/* Header + filtre période */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-ink tracking-tight">Dashboard</h1>
-          <p className="text-xs sm:text-sm text-ink-3 mt-0.5">Vue d'ensemble de votre activité</p>
-        </div>
+  const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? "30 jours";
 
-        <div className="flex items-center gap-1 bg-bg-elev border border-line rounded-xl p-1 overflow-x-auto max-w-full">
+  return (
+    <div className="flex flex-col gap-5 sm:gap-6">
+      {/* En-tête + période */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[28px]">Accueil</h1>
+          <p className="mt-1 text-sm text-ink-3">Votre activité sur {periodLabel.toLowerCase()}</p>
+        </div>
+        <nav aria-label="Période" className="flex items-center gap-1 rounded-2xl border border-line bg-bg-elev p-1">
           {PERIODS.map((p) => (
             <Link
               key={p.value}
               href={`/?period=${p.value}`}
+              aria-current={period === p.value ? "page" : undefined}
               className={cn(
-                "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap",
-                period === p.value
-                  ? "bg-bg-elev-2 text-ink"
-                  : "text-ink-3 hover:text-ink"
+                "inline-flex h-9 items-center whitespace-nowrap rounded-xl px-3 text-[13px] font-medium",
+                period === p.value ? "bg-ink text-bg shadow-card" : "text-ink-3 hover:bg-bg-elev-2 hover:text-ink"
               )}
             >
               {p.label}
             </Link>
           ))}
-        </div>
+        </nav>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {KPI_CARDS.map((card) => (
-          <div
-            key={card.label}
-            className={cn(
-              "rounded-2xl border bg-bg-elev/30 p-4 sm:p-5 flex flex-col gap-3",
-              card.highlight ? "border-yellow-400/30" : "border-line"
-            )}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-ink-4 font-mono">
-                {card.label}
-              </span>
-              <span className={cn("p-1.5 rounded-lg", card.bg, card.color)}>
-                {card.icon}
+      {/* Action requise : la chose la plus utile de l'écran, donc en premier */}
+      {kpis.pendingAction > 0 ? (
+        <Link
+          href="/orders"
+          className="group flex items-center gap-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 sm:p-5"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-400">
+            <AlertCircle className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-ink">
+              {kpis.pendingAction} commande{kpis.pendingAction > 1 ? "s" : ""} à traiter
+            </p>
+            <p className="text-[13px] text-ink-3">Nouvelles, en attente de confirmation ou injoignables.</p>
+          </div>
+          <span className="hidden shrink-0 items-center gap-1 text-[13px] font-semibold text-amber-400 sm:inline-flex">
+            Traiter
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-amber-400 sm:hidden" aria-hidden="true" />
+        </Link>
+      ) : (
+        <div className="flex items-center gap-3 rounded-2xl border border-line bg-bg-elev p-4 text-[14px] text-ink-3">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+          Aucune commande en attente. Tout est à jour.
+        </div>
+      )}
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {KPI_CARDS.map(({ label, value, icon: Icon, tone }) => (
+          <div key={label} className="flex flex-col gap-3 rounded-2xl border border-line bg-bg-elev p-4 shadow-card sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-ink-3">{label}</span>
+              <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", tone)}>
+                <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
-            <p className={cn("text-2xl sm:text-3xl font-bold tracking-tight truncate", card.color)}>
-              {card.value}
-            </p>
+            <p className="truncate font-mono text-xl font-bold tracking-tight text-ink sm:text-[28px]">{value}</p>
           </div>
         ))}
       </div>
 
-      {/* Quick actions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* Actions rapides */}
+      <div className="grid grid-cols-2 gap-3">
         <Link
           href="/orders/new"
-          className="group flex items-center gap-3 rounded-2xl border border-line bg-bg-elev/30 p-3.5 sm:px-5 sm:py-4 hover:bg-bg-elev transition-colors"
+          className="group flex items-center gap-3 rounded-2xl border border-line bg-bg-elev p-3.5 shadow-card hover:border-accent/40 sm:p-4"
         >
-          <div className="w-9 h-9 rounded-xl bg-indigo-600/20 flex items-center justify-center group-hover:bg-indigo-600/30 transition-colors shrink-0">
-            <Plus className="w-4 h-4 text-indigo-400" />
-          </div>
-          <div>
-            <p className="text-[13px] font-medium text-ink">Nouvelle commande</p>
-            <p className="text-[11px] text-ink-4">Appel entrant, commande manuelle</p>
-          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink">
+            <Plus className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[14px] font-semibold text-ink">Nouvelle commande</span>
+            <span className="hidden text-xs text-ink-4 sm:block">Appel entrant, commande manuelle</span>
+          </span>
         </Link>
         <Link
           href="/products/new"
-          className="group flex items-center gap-3 rounded-2xl border border-line bg-bg-elev/30 p-3.5 sm:px-5 sm:py-4 hover:bg-bg-elev transition-colors"
+          className="group flex items-center gap-3 rounded-2xl border border-line bg-bg-elev p-3.5 shadow-card hover:border-accent/40 sm:p-4"
         >
-          <div className="w-9 h-9 rounded-xl bg-accent/10 flex items-center justify-center group-hover:bg-accent/20 transition-colors shrink-0">
-            <Package className="w-4 h-4 text-accent" />
-          </div>
-          <div>
-            <p className="text-[13px] font-medium text-ink">Nouveau produit</p>
-            <p className="text-[11px] text-ink-4">Ajouter au catalogue</p>
-          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bg-elev-2 text-ink-2">
+            <Package className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[14px] font-semibold text-ink">Nouveau produit</span>
+            <span className="hidden text-xs text-ink-4 sm:block">Ajouter au catalogue</span>
+          </span>
         </Link>
       </div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Revenue Chart */}
-        <div className="lg:col-span-2 rounded-2xl border border-line bg-bg-elev/30 p-4 sm:p-6">
+        <div className="lg:col-span-2 rounded-2xl border border-line bg-bg-elev p-4 shadow-card sm:p-6">
           <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.12em] text-ink-4 font-mono">
+              <p className="text-[13px] font-medium text-ink-3">
                 CA encaissé
               </p>
-              <p className="text-xl sm:text-2xl font-bold text-ink mt-1">
+              <p className="mt-1 font-mono text-xl font-bold text-ink sm:text-2xl">
                 {formatXOF(kpis.revenue)}
               </p>
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-green-400">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+            <div className="flex items-center gap-1.5 text-xs text-green-400">
+              <span className="w-2 h-2 rounded-full bg-green-400" aria-hidden="true" />
               {kpis.deliveredCount} livraison{kpis.deliveredCount !== 1 ? "s" : ""}
             </div>
           </div>
@@ -195,8 +190,8 @@ export default async function DashboardPage({
         </div>
 
         {/* Status Breakdown */}
-        <div className="rounded-2xl border border-line bg-bg-elev/30 p-4 sm:p-6">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-4 font-mono mb-6">
+        <div className="rounded-2xl border border-line bg-bg-elev p-4 shadow-card sm:p-6">
+          <p className="mb-6 text-[13px] font-medium text-ink-3">
             Répartition des statuts
           </p>
           {statusBreakdown.length > 0 ? (
@@ -210,10 +205,10 @@ export default async function DashboardPage({
       </div>
 
       {/* Funnel */}
-      <div className="rounded-2xl border border-line bg-bg-elev/30 p-4 sm:p-6">
+      <div className="rounded-2xl border border-line bg-bg-elev p-4 shadow-card sm:p-6">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-4 font-mono">
+            <p className="text-[13px] font-medium text-ink-3">
               Funnel de conversion
             </p>
             <p className="text-xs sm:text-sm text-ink-3 mt-1">
@@ -222,7 +217,7 @@ export default async function DashboardPage({
           </div>
           <Link
             href="/analytics"
-            className="text-[12px] text-ink-3 hover:text-ink transition-colors flex items-center gap-1"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-ink-3 hover:bg-bg-elev-2 hover:text-ink"
           >
             <ChartColumn className="w-3.5 h-3.5" />
             Analytics complet
@@ -233,13 +228,13 @@ export default async function DashboardPage({
           {funnelData.map((item, i) => (
             <div key={item.name} className="text-center">
               <p className="text-lg sm:text-3xl font-bold text-ink">{item.value.toLocaleString("fr-FR")}</p>
-              <p className="text-[10px] sm:text-[11px] text-ink-4 mt-1 truncate">{item.name}</p>
+              <p className="text-[11px] sm:text-xs text-ink-4 mt-1 truncate">{item.name}</p>
               {i > 0 && funnelData[i - 1].value > 0 ? (
-                <p className="text-[10px] text-green-400 font-mono mt-0.5">
+                <p className="text-[11px] text-green-400 font-mono mt-0.5">
                   {Math.round((item.value / funnelData[i - 1].value) * 100)}%
                 </p>
               ) : (
-                <p className="text-[10px] text-ink-4 font-mono mt-0.5">{i === 0 ? "100%" : "-"}</p>
+                <p className="text-[11px] text-ink-4 font-mono mt-0.5">{i === 0 ? "100%" : "-"}</p>
               )}
             </div>
           ))}

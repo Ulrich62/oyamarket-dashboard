@@ -66,7 +66,7 @@ export function ConfirmModal({
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-line bg-[#121214] p-6 shadow-2xl flex flex-col gap-4">
+      <div className="relative z-10 w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-2xl flex flex-col gap-4">
         <div className="flex items-start gap-4">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${

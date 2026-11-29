@@ -1,72 +1,49 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Package,
-  ShoppingCart,
-  ChartColumn,
-  Images,
-  Users,
-  Settings,
-  LogOut,
-  X,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { LogOut, X } from "lucide-react";
 import { signOut } from "next-auth/react";
+import { cn } from "@/lib/utils";
+import { navFor, isActivePath, initials, ROLE_LABEL, type MemberRole, type SessionUser, type NavItem } from "@/lib/navigation";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { StoreSwitcher } from "./store-switcher";
 
-const MAIN_LINKS = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
-  { name: "Catalogue", href: "/products", icon: Package },
-  { name: "Commandes", href: "/orders", icon: ShoppingCart },
-  { name: "Analytics", href: "/analytics", icon: ChartColumn },
-  { name: "Médiathèque", href: "/media", icon: Images },
-];
-
-const ORG_LINKS = [
-  { name: "Équipe", href: "/team", icon: Users },
-  { name: "Paramètres", href: "/settings", icon: Settings },
-];
+type StoreMembership = { storeId: string; store: { name: string } };
 
 interface MobileNavProps {
   isOpen: boolean;
   onClose: () => void;
-  stores: any[];
+  stores: StoreMembership[];
   currentStoreId: string;
+  role: MemberRole;
+  user: SessionUser;
 }
 
-export function MobileNav({ isOpen, onClose, stores, currentStoreId }: MobileNavProps) {
+const noopSubscribe = () => () => {};
+
+export function MobileNav({ isOpen, onClose, stores, currentStoreId, role, user }: MobileNavProps) {
   const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const prevPathname = useRef(pathname);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Lock body scroll when mobile nav is open
   useEffect(() => {
     if (!isOpen) return;
-
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", onKey);
     };
   }, [isOpen, onClose]);
 
-  // Close nav only when pathname actually changes
+  // Ferme le tiroir quand la page change.
   useEffect(() => {
     if (prevPathname.current !== pathname) {
       prevPathname.current = pathname;
@@ -76,149 +53,89 @@ export function MobileNav({ isOpen, onClose, stores, currentStoreId }: MobileNav
 
   if (!mounted || !isOpen) return null;
 
-  const handleLogout = async () => {
-    await signOut({ callbackUrl: "/login" });
+  const items = navFor(role);
+  const storeItems = items.filter((i) => i.section === "store");
+  const orgItems = items.filter((i) => i.section === "org");
+
+  const renderLink = (link: NavItem) => {
+    const active = isActivePath(pathname, link.href);
+    const Icon = link.icon;
+    return (
+      <li key={link.href}>
+        <Link
+          href={link.href}
+          onClick={onClose}
+          aria-current={active ? "page" : undefined}
+          className={cn(
+            "flex h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium",
+            active ? "bg-accent/10 font-semibold text-accent" : "text-ink-2 active:bg-bg-elev-2"
+          )}
+        >
+          <Icon className={cn("h-5 w-5 shrink-0", active ? "text-accent" : "text-ink-4")} />
+          {role === "DELIVERY" && link.href === "/orders" ? "Mes livraisons" : link.name}
+        </Link>
+      </li>
+    );
   };
 
-  const currentMember = stores.find((s) => s.storeId === currentStoreId);
-  const currentRole: string = currentMember?.role || "STAFF";
-
-  const mainLinks = MAIN_LINKS.filter((link) => {
-    if (currentRole === "DELIVERY") {
-      return link.href === "/orders";
-    }
-    return true;
-  });
-
-  const orgLinks = ORG_LINKS.filter((link) => {
-    if (currentRole !== "ADMIN") {
-      return false;
-    }
-    return true;
-  });
-
   return createPortal(
-    <div className="fixed inset-0 z-50 md:hidden flex">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity duration-300"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <div className="fixed inset-0 z-50 flex md:hidden">
+      <div className="fixed inset-0 bg-[var(--om-overlay)]" onClick={onClose} aria-hidden="true" />
 
-      {/* Slide-over Drawer Panel */}
       <aside
-        className="relative flex flex-col w-[300px] max-w-[85vw] h-full bg-[#0d0d0f] border-r border-line text-ink z-10 shadow-2xl animate-in slide-in-from-left duration-300 overflow-y-auto"
+        className="relative z-10 flex h-full w-[300px] max-w-[86vw] flex-col overflow-y-auto border-r border-line bg-surface text-ink shadow-pop animate-in slide-in-from-left duration-200"
         role="dialog"
         aria-modal="true"
-        aria-label="Menu de navigation mobile"
+        aria-label="Menu"
       >
-        {/* Drawer Header */}
-        <div className="p-4 border-b border-line flex items-center justify-between gap-2">
-          <StoreSwitcher stores={stores} currentStoreId={currentStoreId} />
+        <div className="flex items-center gap-2 border-b border-line p-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+          <div className="min-w-0 flex-1">
+            <StoreSwitcher stores={stores} currentStoreId={currentStoreId} />
+          </div>
           <button
+            ref={closeRef}
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-ink-3 hover:text-ink hover:bg-bg-elev transition-colors"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-3 hover:bg-bg-elev-2 hover:text-ink"
             aria-label="Fermer le menu"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Navigation Links */}
-        <nav className="p-3.5 flex flex-col gap-6 flex-1">
+        <nav className="flex flex-1 flex-col gap-5 p-3" aria-label="Navigation">
           <div>
-            <div className="px-2 mb-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-4">Boutique</p>
-            </div>
-            <ul className="flex flex-col gap-1">
-              {mainLinks.map((link) => {
-                const isActive =
-                  pathname === link.href ||
-                  (link.href !== "/" && pathname.startsWith(link.href));
-                const Icon = link.icon;
-
-                return (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      onClick={onClose}
-                      className={cn(
-                        "group flex items-center rounded-xl text-[14px] font-medium transition-colors gap-3 px-3 py-2.5",
-                        isActive
-                          ? "bg-accent/10 text-accent font-semibold"
-                          : "text-ink-2 hover:text-ink hover:bg-bg-elev active:bg-bg-elev-2"
-                      )}
-                    >
-                      <Icon
-                        className={cn(
-                          "w-4 h-4 shrink-0",
-                          isActive ? "text-accent" : "text-ink-3 group-hover:text-ink-2"
-                        )}
-                      />
-                      <span>{link.name}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <p className="mb-1.5 px-3 text-xs font-medium text-ink-4">Boutique</p>
+            <ul className="flex flex-col gap-0.5">{storeItems.map(renderLink)}</ul>
           </div>
-
-          {orgLinks.length > 0 && (
+          {orgItems.length > 0 && (
             <div>
-              <div className="px-2 mb-2">
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-4">Organisation</p>
-              </div>
-              <ul className="flex flex-col gap-1">
-                {orgLinks.map((link) => {
-                  const isActive = pathname.startsWith(link.href);
-                  const Icon = link.icon;
-
-                  return (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        onClick={onClose}
-                        className={cn(
-                          "group flex items-center rounded-xl text-[14px] font-medium transition-colors gap-3 px-3 py-2.5",
-                          isActive
-                            ? "bg-accent/10 text-accent font-semibold"
-                            : "text-ink-2 hover:text-ink hover:bg-bg-elev active:bg-bg-elev-2"
-                        )}
-                      >
-                        <Icon
-                          className={cn(
-                            "w-4 h-4 shrink-0",
-                            isActive ? "text-accent" : "text-ink-3 group-hover:text-ink-2"
-                          )}
-                        />
-                        <span>{link.name}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              <p className="mb-1.5 px-3 text-xs font-medium text-ink-4">Organisation</p>
+              <ul className="flex flex-col gap-0.5">{orgItems.map(renderLink)}</ul>
             </div>
           )}
         </nav>
 
-        {/* Drawer Footer / User Info & Sign Out */}
-        <div className="mt-auto p-4 border-t border-line bg-bg-elev/30 flex flex-col gap-3">
+        <div className="flex flex-col gap-2 border-t border-line p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-3 px-2 py-1">
-            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold shadow-md shrink-0">
-              AD
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-ink truncate">Admin OyaMarket</p>
-              <p className="text-xs text-ink-4 truncate">adimiulrich06@gmail.com</p>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent">
+              {initials(user)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-ink">{user.name || "Mon compte"}</p>
+              <p className="truncate text-xs text-ink-4">
+                {ROLE_LABEL[role]}
+                {user.email ? ` · ${user.email}` : ""}
+              </p>
             </div>
           </div>
-
+          <ThemeToggle withLabel />
           <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-colors"
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-500/10 text-sm font-semibold text-red-400 hover:bg-red-500/15"
           >
-            <LogOut className="w-4 h-4 shrink-0" />
+            <LogOut className="h-4 w-4 shrink-0" />
             Déconnexion
           </button>
         </div>

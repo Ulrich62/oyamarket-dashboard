@@ -35,7 +35,7 @@ export function RawDataExport({ currentPeriod = "30d" }: { currentPeriod?: strin
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <h3 className="text-base font-semibold text-ink flex items-center gap-2">
               Export Télémétrie Brute & Données de Parcours
-              <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
+              <span className="text-[11px] uppercase font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
                 1st-Party
               </span>
             </h3>

@@ -137,10 +137,10 @@ export default async function AnalyticsPage({
         ].map((stat) => (
           <div key={stat.label} className="rounded-2xl border border-line bg-bg-elev/30 p-4 sm:p-5 flex flex-col justify-between">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono">{stat.label}</p>
+              <p className="text-xs text-ink-4 font-medium">{stat.label}</p>
               <p className="text-xl sm:text-2xl font-bold text-ink mt-2 truncate">{stat.value}</p>
             </div>
-            <p className="text-[11px] text-ink-4 mt-2">{stat.note}</p>
+            <p className="text-xs text-ink-4 mt-2">{stat.note}</p>
           </div>
         ))}
       </div>
@@ -148,7 +148,7 @@ export default async function AnalyticsPage({
       {/* Revenue over time */}
       <div className="rounded-2xl border border-line bg-bg-elev/30 p-4 sm:p-6">
         <div className="mb-6">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-4 font-mono">
+          <p className="text-xs text-ink-4 font-medium">
             Évolution du chiffre d'affaires
           </p>
           <p className="text-xl sm:text-2xl font-bold text-ink mt-1">{formatXOF(kpis.revenue)}</p>
@@ -166,20 +166,20 @@ export default async function AnalyticsPage({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Funnel */}
         <div className="rounded-2xl border border-line bg-bg-elev/30 p-4 sm:p-6">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-4 font-mono mb-4">
+          <p className="text-xs text-ink-4 mb-4 font-medium">
             Funnel de conversion (Visiteurs → Ventes)
           </p>
           <div className="grid grid-cols-4 gap-2 sm:gap-3 mb-6">
             {funnelData.map((item, i) => (
               <div key={item.name} className="text-center">
                 <p className="text-lg sm:text-2xl font-bold text-ink">{item.value.toLocaleString("fr-FR")}</p>
-                <p className="text-[10px] sm:text-[11px] text-ink-4 mt-1 truncate">{item.name}</p>
+                <p className="text-[11px] sm:text-xs text-ink-4 mt-1 truncate">{item.name}</p>
                 {i > 0 && funnelData[i - 1].value > 0 ? (
-                  <p className="text-[10px] text-green-400 font-mono mt-0.5">
+                  <p className="text-[11px] text-green-400 font-mono mt-0.5">
                     {Math.round((item.value / funnelData[i - 1].value) * 100)}%
                   </p>
                 ) : (
-                  <p className="text-[10px] text-ink-4 font-mono mt-0.5">{i === 0 ? "100%" : "-"}</p>
+                  <p className="text-[11px] text-ink-4 font-mono mt-0.5">{i === 0 ? "100%" : "-"}</p>
                 )}
               </div>
             ))}
@@ -189,7 +189,7 @@ export default async function AnalyticsPage({
 
         {/* Statuts */}
         <div className="rounded-2xl border border-line bg-bg-elev/30 p-4 sm:p-6">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-4 font-mono mb-4">
+          <p className="text-xs text-ink-4 mb-4 font-medium">
             Répartition des statuts
           </p>
           {statusBreakdown.length > 0 ? (
@@ -205,7 +205,7 @@ export default async function AnalyticsPage({
       {/* Tableau récapitulatif des statuts */}
       <div className="rounded-2xl border border-line bg-bg-elev/30 overflow-hidden">
         <div className="px-4 sm:px-6 py-4 border-b border-line">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-4 font-mono">
+          <p className="text-xs text-ink-4 font-medium">
             Détail par statut
           </p>
         </div>
@@ -213,9 +213,9 @@ export default async function AnalyticsPage({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line">
-                <th className="text-left px-4 sm:px-6 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">Statut</th>
-                <th className="text-right px-4 sm:px-6 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">Nombre</th>
-                <th className="text-right px-4 sm:px-6 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">% du total</th>
+                <th className="text-left px-4 sm:px-6 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">Statut</th>
+                <th className="text-right px-4 sm:px-6 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">Nombre</th>
+                <th className="text-right px-4 sm:px-6 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">% du total</th>
               </tr>
             </thead>
             <tbody>
@@ -229,7 +229,7 @@ export default async function AnalyticsPage({
                   return (
                     <tr key={status} className="border-b border-line-soft last:border-0 hover:bg-bg-elev/50 transition-colors">
                       <td className="px-4 sm:px-6 py-3 whitespace-nowrap">
-                        <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md", config.bg, config.color)}>
+                        <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-md", config.bg, config.color)}>
                           <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", config.dot)} />
                           {config.label}
                         </span>

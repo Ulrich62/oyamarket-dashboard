@@ -209,7 +209,7 @@ export function NotificationCenter({ storeId }: NotificationCenterProps) {
 
           {/* Dynamic Unread Badge */}
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-bg animate-in zoom-in-50 duration-200">
+            <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-[11px] font-bold text-white shadow-sm ring-2 ring-bg animate-in zoom-in-50 duration-200">
               <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-60 animate-ping" />
               <span className="relative">{unreadCount > 9 ? "9+" : unreadCount}</span>
             </span>
@@ -227,7 +227,7 @@ export function NotificationCenter({ storeId }: NotificationCenterProps) {
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-ink">Notifications</h3>
             {unreadCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-500/15 text-red-400 border border-red-500/20">
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-500/15 text-red-400 border border-red-500/20">
                 {unreadCount} {unreadCount === 1 ? "nouvelle" : "nouvelles"}
               </span>
             )}
@@ -260,7 +260,7 @@ export function NotificationCenter({ storeId }: NotificationCenterProps) {
                   onClick={sendTest}
                   disabled={pushLoading}
                   title="Tester l'envoi d'une notification push"
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-bg text-ink-2 hover:text-ink hover:bg-bg-elev border border-line transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-bg text-ink-2 hover:text-ink hover:bg-bg-elev border border-line transition-colors cursor-pointer"
                 >
                   {pushLoading ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -273,7 +273,7 @@ export function NotificationCenter({ storeId }: NotificationCenterProps) {
                   onClick={unsubscribe}
                   disabled={pushLoading}
                   title="Désactiver les notifications sur ce navigateur"
-                  className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-ink-4 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-ink-4 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-colors cursor-pointer"
                 >
                   <BellOff className="h-3 w-3" />
                   <span className="hidden sm:inline">Désactiver</span>
@@ -281,7 +281,7 @@ export function NotificationCenter({ storeId }: NotificationCenterProps) {
               </div>
             </div>
           ) : permission === "denied" ? (
-            <div className="flex items-center gap-2 text-[11px] text-amber-400">
+            <div className="flex items-center gap-2 text-xs text-amber-400">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>Notifications bloquées par votre navigateur. Autorisez-les dans les réglages du site.</span>
             </div>
@@ -296,7 +296,7 @@ export function NotificationCenter({ storeId }: NotificationCenterProps) {
               <button
                 onClick={subscribe}
                 disabled={pushLoading}
-                className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors cursor-pointer"
+                className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent hover:bg-accent-hover text-accent-ink shadow-sm transition-colors cursor-pointer"
               >
                 {pushLoading ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -322,7 +322,7 @@ export function NotificationCenter({ storeId }: NotificationCenterProps) {
                 <BellOff className="h-5 w-5" />
               </div>
               <p className="text-xs font-medium text-ink-2">Aucune notification</p>
-              <p className="text-[11px] text-ink-4">
+              <p className="text-xs text-ink-4">
                 Vous recevrez une alerte sonore et push à chaque nouvelle commande.
               </p>
             </div>
@@ -372,11 +372,11 @@ export function NotificationCenter({ storeId }: NotificationCenterProps) {
                       )}
                     </div>
 
-                    <p className="text-[11px] text-ink-3 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-ink-3 line-clamp-2 leading-relaxed">
                       {notif.message}
                     </p>
 
-                    <p className="text-[10px] text-ink-4 pt-0.5">{formattedDate}</p>
+                    <p className="text-[11px] text-ink-4 pt-0.5">{formattedDate}</p>
                   </div>
                 </div>
               );

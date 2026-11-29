@@ -85,9 +85,9 @@ export default async function TeamPage() {
           <div>
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-xl font-bold text-ink">{adminCount}</span>
-              <span className="text-[11px] font-medium text-yellow-400">Admin{adminCount > 1 ? "s" : ""}</span>
+              <span className="text-xs font-medium text-yellow-400">Admin{adminCount > 1 ? "s" : ""}</span>
             </div>
-            <p className="text-[11px] text-ink-4 mt-0.5">Contrôle total & paramètres</p>
+            <p className="text-xs text-ink-4 mt-0.5">Contrôle total & paramètres</p>
           </div>
         </div>
 
@@ -98,9 +98,9 @@ export default async function TeamPage() {
           <div>
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-xl font-bold text-ink">{staffCount}</span>
-              <span className="text-[11px] font-medium text-blue-400">Staff Opérations</span>
+              <span className="text-xs font-medium text-blue-400">Staff Opérations</span>
             </div>
-            <p className="text-[11px] text-ink-4 mt-0.5">Catalogue, commandes & médias</p>
+            <p className="text-xs text-ink-4 mt-0.5">Catalogue, commandes & médias</p>
           </div>
         </div>
 
@@ -111,9 +111,9 @@ export default async function TeamPage() {
           <div>
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-xl font-bold text-ink">{deliveryCount}</span>
-              <span className="text-[11px] font-medium text-emerald-400">Livreur{deliveryCount > 1 ? "s" : ""} COD</span>
+              <span className="text-xs font-medium text-emerald-400">Livreur{deliveryCount > 1 ? "s" : ""} COD</span>
             </div>
-            <p className="text-[11px] text-ink-4 mt-0.5">Courses & livraison sur le terrain</p>
+            <p className="text-xs text-ink-4 mt-0.5">Courses & livraison sur le terrain</p>
           </div>
         </div>
       </div>

@@ -3,29 +3,39 @@ import { getDeliveryAgents, getCurrentUserRole } from "@/lib/actions/team";
 import { formatXOF, formatDate, ORDER_STATUS_CONFIG } from "@/lib/constants";
 import { OrderStatus } from "@prisma/client";
 import Link from "next/link";
-import { Plus, ShoppingCart, Phone, MapPin, MessageCircle, ArrowRight, Truck, Clock, FileText } from "lucide-react";
+import { Plus, ShoppingCart, Phone, MapPin, MessageCircle, ChevronRight, Truck, Clock, StickyNote, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/badge";
 import { cn, formatWhatsAppPhone } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const STATUS_OPTIONS = [
-  ...Object.entries(ORDER_STATUS_CONFIG).map(([value, cfg]) => ({
-    value,
-    label: cfg.label,
-  })),
+/**
+ * Onglets = étapes du pipeline COD, dans l'ordre où l'équipe les traite.
+ * Les statuts individuels restent accessibles via `?status=<STATUT>` (liens existants).
+ */
+const PIPELINE: { key: string; label: string; statuses: OrderStatus[] | null; tone?: "warn" }[] = [
+  { key: "TO_PROCESS", label: "À traiter", statuses: ["NEW", "PENDING_CONFIRMATION", "UNREACHABLE"], tone: "warn" },
+  { key: "TO_SHIP", label: "À expédier", statuses: ["CONFIRMED"] },
+  { key: "IN_DELIVERY", label: "En livraison", statuses: ["SHIPPED"] },
+  { key: "DELIVERED", label: "Livrées", statuses: ["DELIVERED"] },
+  { key: "ISSUES", label: "Échecs & annulées", statuses: ["FAILED_DELIVERY", "CANCELED"] },
+  { key: "ALL", label: "Toutes", statuses: null },
 ];
+
+const normalize = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "");
 
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; q?: string }>;
 }) {
   const params = await searchParams;
   const rawStatus = params?.status;
+  const q = (params?.q || "").trim();
 
-  // Récupérer toutes les commandes pour des compteurs complets et stables
+  // Toutes les commandes : compteurs complets et stables
   const [allOrders, deliveryAgents, userContext] = await Promise.all([
     getOrders(),
     getDeliveryAgents(),
@@ -33,74 +43,72 @@ export default async function OrdersPage({
   ]);
 
   const isDeliveryUser = userContext?.role === "DELIVERY";
+  const activeKey = rawStatus || (isDeliveryUser ? "ALL" : "TO_PROCESS");
 
-  // Tab par défaut : "TO_PROCESS" pour admin/closer, "ALL" pour livreur
-  const activeStatus = rawStatus || (isDeliveryUser ? "ALL" : "TO_PROCESS");
+  const agentMap = new Map(deliveryAgents.map((a) => [a.userId, a.user.name || a.user.email || "Livreur"]));
 
-  const agentMap = new Map(
-    deliveryAgents.map((a) => [
-      a.userId,
-      a.user.name || a.user.email || "Livreur",
-    ])
-  );
+  const counts = allOrders.reduce((acc, o) => {
+    acc[o.status] = (acc[o.status] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
 
-  // Compteurs globaux par statut
-  const counts = allOrders.reduce(
-    (acc, o) => {
-      acc[o.status] = (acc[o.status] || 0) + 1;
-      return acc;
-    },
-    {} as Record<string, number>
-  );
+  const pipeline = isDeliveryUser
+    ? PIPELINE.filter((p) => ["IN_DELIVERY", "DELIVERED", "ISSUES", "ALL"].includes(p.key))
+    : PIPELINE;
+  const countFor = (statuses: OrderStatus[] | null) =>
+    statuses ? statuses.reduce((n, s) => n + (counts[s] || 0), 0) : allOrders.length;
 
-  // Compteur dédié pour les commandes à traiter (NEW + PENDING_CONFIRMATION + UNREACHABLE)
-  const toProcessCount =
-    (counts["NEW"] || 0) +
-    (counts["PENDING_CONFIRMATION"] || 0) +
-    (counts["UNREACHABLE"] || 0);
+  const activeTab = pipeline.find((p) => p.key === activeKey);
+  const singleStatus = !activeTab && activeKey in ORDER_STATUS_CONFIG ? (activeKey as OrderStatus) : null;
+  const toProcessCount = countFor(PIPELINE[0].statuses);
 
-  // Filtrage des commandes selon l'onglet actif
+  // Filtre statut puis recherche (nom, téléphone, quartier, n° de commande)
   let orders = allOrders;
-  if (activeStatus === "TO_PROCESS") {
-    orders = allOrders.filter(
-      (o) =>
-        o.status === "NEW" ||
-        o.status === "PENDING_CONFIRMATION" ||
-        o.status === "UNREACHABLE"
+  if (activeTab?.statuses) orders = orders.filter((o) => activeTab.statuses!.includes(o.status));
+  else if (singleStatus) orders = orders.filter((o) => o.status === singleStatus);
+
+  if (q) {
+    const nq = normalize(q);
+    orders = orders.filter((o) =>
+      [o.customerName, o.customerPhone, o.quartier || "", o.customerCity || "", o.id, o.id.slice(-6)]
+        .some((field) => normalize(field).includes(nq))
     );
-  } else if (activeStatus === "ALL") {
-    orders = allOrders;
-  } else {
-    orders = allOrders.filter((o) => o.status === activeStatus);
   }
 
+  const tabHref = (key: string, keepQuery = true) => {
+    const sp = new URLSearchParams();
+    if (key !== (isDeliveryUser ? "ALL" : "TO_PROCESS")) sp.set("status", key);
+    if (q && keepQuery) sp.set("q", q);
+    const s = sp.toString();
+    return s ? `/orders?${s}` : "/orders";
+  };
+
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
-      {/* Header */}
-      <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap">
+    <div className="flex flex-col gap-5">
+      {/* En-tête */}
+      <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-ink tracking-tight">
-            {isDeliveryUser ? "Mes Livraisons" : "Commandes"}
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[28px]">
+            {isDeliveryUser ? "Mes livraisons" : "Commandes"}
           </h1>
-          <p className="text-xs sm:text-sm text-ink-3 mt-0.5">
-            {orders.length} {isDeliveryUser ? "course" : "commande"}
-            {orders.length !== 1 ? "s" : ""}
-            {isDeliveryUser && " assignée" + (orders.length !== 1 ? "s" : "")}
-            {activeStatus === "TO_PROCESS" && !isDeliveryUser && (
-              <span className="text-amber-400 font-medium ml-1">
-                à traiter ({toProcessCount})
-              </span>
-            )}
-            {activeStatus !== "TO_PROCESS" && toProcessCount > 0 && !isDeliveryUser && (
-              <span className="ml-1.5 text-amber-400 font-medium">
-                · {toProcessCount} à traiter
-              </span>
+          <p className="mt-1 text-sm text-ink-3">
+            {!isDeliveryUser && toProcessCount > 0 ? (
+              <>
+                <span className="font-semibold text-amber-400">{toProcessCount} à traiter</span>
+                <span> · {allOrders.length} au total</span>
+              </>
+            ) : (
+              <>
+                {allOrders.length} {isDeliveryUser ? "course" : "commande"}
+                {allOrders.length !== 1 ? "s" : ""}
+                {isDeliveryUser && ` assignée${allOrders.length !== 1 ? "s" : ""}`}
+              </>
             )}
           </p>
         </div>
         {!isDeliveryUser && (
           <Link href="/orders/new">
-            <Button icon={<Plus className="w-4 h-4" />}>
+            <Button icon={<Plus className="h-4 w-4" />}>
               <span className="hidden sm:inline">Nouvelle commande</span>
               <span className="sm:hidden">Créer</span>
             </Button>
@@ -108,370 +116,307 @@ export default async function OrdersPage({
         )}
       </div>
 
-      {/* Filtre par statuts avec Tab À traiter par défaut */}
-      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
-        {/* TAB 1: À traiter (NEW + PENDING_CONFIRMATION + UNREACHABLE) - PAR DÉFAUT */}
-        {!isDeliveryUser && (
-          <Link
-            href="/orders"
-            className={cn(
-              "shrink-0 inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg border transition-all whitespace-nowrap",
-              activeStatus === "TO_PROCESS"
-                ? "bg-amber-500/15 border-amber-500/50 text-amber-300 shadow-sm"
-                : "bg-bg-elev border-line text-amber-400/90 hover:text-amber-300 hover:bg-amber-500/10 hover:border-amber-500/30"
-            )}
-          >
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span>À traiter</span>
-            {toProcessCount > 0 && (
-              <span
-                className={cn(
-                  "rounded-md px-1.5 py-0.2 text-[10px] font-bold",
-                  activeStatus === "TO_PROCESS"
-                    ? "bg-amber-500/30 text-amber-200"
-                    : "bg-amber-500/20 text-amber-400"
-                )}
-              >
-                {toProcessCount}
-              </span>
-            )}
-          </Link>
-        )}
-
-        {/* TAB 2: Toutes les commandes */}
-        <Link
-          href="/orders?status=ALL"
-          className={cn(
-            "shrink-0 inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] font-medium px-2.5 sm:px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap",
-            activeStatus === "ALL"
-              ? "bg-bg-elev-2 border-ink-3 text-ink"
-              : "bg-bg-elev border-line text-ink-3 hover:text-ink hover:bg-bg-elev-2"
-          )}
-        >
-          Toutes
-          {allOrders.length > 0 && (
-            <span className="bg-bg-elev-2 text-ink-3 rounded-md px-1.5 py-0.2 text-[10px]">
-              {allOrders.length}
+      {/* Recherche active */}
+      {q && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-bg-elev px-3.5 py-2.5 text-sm">
+          <span className="flex min-w-0 items-center gap-2 text-ink-2">
+            <Search className="h-4 w-4 shrink-0 text-ink-4" aria-hidden="true" />
+            <span className="truncate">
+              {orders.length} résultat{orders.length !== 1 ? "s" : ""} pour « <strong className="text-ink">{q}</strong> »
             </span>
-          )}
-        </Link>
-
-        {/* TABS INDIVIDUELLES PAR STATUT */}
-        {STATUS_OPTIONS.map((opt) => (
+          </span>
           <Link
-            key={opt.value}
-            href={`/orders?status=${opt.value}`}
-            className={cn(
-              "shrink-0 inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] font-medium px-2.5 sm:px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap",
-              activeStatus === opt.value
-                ? "bg-bg-elev-2 border-ink-3 text-ink"
-                : "bg-bg-elev border-line text-ink-3 hover:text-ink hover:bg-bg-elev-2"
-            )}
+            href={tabHref(activeKey, false)}
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-medium text-ink-3 hover:bg-bg-elev-2 hover:text-ink"
           >
-            {opt.label}
-            {counts[opt.value] ? (
-              <span className="bg-bg-elev-2 text-ink-3 rounded-md px-1.5 py-0.2 text-[10px]">
-                {counts[opt.value]}
-              </span>
-            ) : null}
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            Effacer
           </Link>
-        ))}
-      </div>
+        </div>
+      )}
 
-      {/* Empty state */}
+      {/* Onglets du pipeline */}
+      <nav aria-label="Filtrer par étape" className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
+        <ul className="flex min-w-max gap-1 rounded-2xl border border-line bg-bg-elev p-1 sm:min-w-0 sm:w-fit">
+          {pipeline.map((tab) => {
+            const active = activeTab?.key === tab.key;
+            const n = countFor(tab.statuses);
+            return (
+              <li key={tab.key}>
+                <Link
+                  href={tabHref(tab.key)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13px] font-medium",
+                    active ? "bg-ink text-bg shadow-card" : "text-ink-3 hover:bg-bg-elev-2 hover:text-ink"
+                  )}
+                >
+                  {tab.tone === "warn" && <Clock className={cn("h-3.5 w-3.5", active ? "text-bg" : "text-amber-400")} aria-hidden="true" />}
+                  {tab.label}
+                  {n > 0 && (
+                    <span
+                      className={cn(
+                        "min-w-5 rounded-full px-1.5 py-px text-center text-[11px] font-semibold tabular",
+                        active ? "bg-bg/20 text-bg" : tab.tone === "warn" ? "bg-amber-400/15 text-amber-400" : "bg-bg-elev-2 text-ink-3"
+                      )}
+                    >
+                      {n}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      {singleStatus && (
+        <p className="-mt-2 text-sm text-ink-3">
+          Filtre : <StatusBadge status={singleStatus} />
+        </p>
+      )}
+
+      {/* État vide */}
       {orders.length === 0 && (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-line bg-bg-elev/30 py-16 sm:py-20 text-center px-4">
-          <div className="w-14 h-14 rounded-2xl bg-bg-elev flex items-center justify-center">
-            {activeStatus === "TO_PROCESS" ? (
-              <Clock className="w-7 h-7 text-amber-400" />
+        <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-line bg-bg-elev px-4 py-16 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-bg-elev-2">
+            {q ? (
+              <Search className="h-7 w-7 text-ink-4" />
+            ) : activeKey === "TO_PROCESS" ? (
+              <Clock className="h-7 w-7 text-amber-400" />
             ) : (
-              <ShoppingCart className="w-7 h-7 text-ink-3" />
+              <ShoppingCart className="h-7 w-7 text-ink-4" />
             )}
           </div>
           <div>
-            <p className="text-ink font-medium">
-              {activeStatus === "TO_PROCESS"
-                ? "Aucune commande à traiter"
+            <p className="font-semibold text-ink">
+              {q
+                ? "Aucune commande trouvée"
+                : activeKey === "TO_PROCESS"
+                ? "Tout est traité"
                 : isDeliveryUser
-                ? "Aucune livraison assignée"
-                : "Aucune commande"}
+                ? "Aucune livraison ici"
+                : "Aucune commande ici"}
             </p>
-            <p className="text-ink-3 text-xs sm:text-sm mt-1">
-              {activeStatus === "TO_PROCESS"
-                ? "Toutes les commandes entrantes ont été confirmées ou traitées."
+            <p className="mt-1 text-sm text-ink-3">
+              {q
+                ? "Vérifiez l'orthographe, ou cherchez par numéro de téléphone."
+                : activeKey === "TO_PROCESS"
+                ? "Aucune commande n'attend de confirmation. Bravo !"
                 : isDeliveryUser
-                ? "Aucune course ne vous a été assignée pour le moment."
-                : "Les commandes de votre boutique apparaîtront ici."}
+                ? "Aucune course ne vous est assignée pour cette étape."
+                : "Les commandes de cette étape apparaîtront ici."}
             </p>
           </div>
-          {activeStatus === "TO_PROCESS" ? (
-            <Link href="/orders?status=ALL">
-              <Button size="sm" variant="secondary">
-                Voir toutes les commandes
-              </Button>
-            </Link>
-          ) : (
-            !isDeliveryUser && (
-              <Link href="/orders/new">
-                <Button size="sm" icon={<Plus className="w-3.5 h-3.5" />}>
-                  Créer une commande manuelle
-                </Button>
-              </Link>
-            )
-          )}
+          <Link href="/orders?status=ALL">
+            <Button size="sm" variant="secondary">
+              Voir toutes les commandes
+            </Button>
+          </Link>
         </div>
       )}
 
       {orders.length > 0 && (
         <>
-          {/* Mobile Order Cards View (visible on < md) */}
-          <div className="flex flex-col gap-3 md:hidden">
+          {/* Mobile : cartes */}
+          <ul className="flex flex-col gap-3 md:hidden">
             {orders.map((order) => {
-              const totalUnits = order.items.reduce(
-                (sum, item) => sum + (item.unitsCount || item.quantity),
-                0
-              );
-              const cleanPhone = formatWhatsAppPhone(order.customerPhone);
-
+              const totalUnits = order.items.reduce((sum, item) => sum + (item.unitsCount || item.quantity), 0);
+              const waPhone = formatWhatsAppPhone(order.customerPhone);
+              const firstItem = order.items[0];
               return (
-                <div
-                  key={order.id}
-                  className="rounded-2xl border border-line bg-bg-elev/40 p-4 flex flex-col gap-3 hover:border-ink-3/40 transition-colors"
-                >
-                  {/* Top row: Name + Status */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/orders/${order.id}`}
-                        className="font-semibold text-ink text-[15px] hover:text-accent transition-colors truncate block"
-                      >
-                        {order.customerName}
-                      </Link>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[10px] font-mono text-ink-4">
-                          #{order.id.slice(-6).toUpperCase()}
-                        </span>
-                        {order.assignedToId ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20">
-                            <Truck className="w-3 h-3" />
-                            <span className="truncate max-w-[110px]">{agentMap.get(order.assignedToId) || "Livreur"}</span>
-                          </span>
-                        ) : (
-                          <span className="text-[9px] font-mono text-ink-4/80 bg-bg-elev px-1.5 py-0.2 rounded border border-line-soft">
-                            Non assigné
-                          </span>
-                        )}
+                <li key={order.id} className="relative rounded-2xl border border-line bg-bg-elev shadow-card">
+                  <Link
+                    href={`/orders/${order.id}`}
+                    className="block p-4 pb-3"
+                    aria-label={`Commande de ${order.customerName}, ${formatXOF(order.totalAmount)}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[16px] font-semibold text-ink">{order.customerName}</p>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-4">
+                          <span className="font-mono">#{order.id.slice(-6).toUpperCase()}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatDate(order.createdAt)}</span>
+                        </p>
                       </div>
-                    </div>
-                    <div className="shrink-0">
                       <StatusBadge status={order.status} />
                     </div>
-                  </div>
 
-                  {/* Note preview if any */}
-                  {order.notes && (
-                    <div className="flex items-start gap-1.5 p-2.5 rounded-xl bg-yellow-400/10 border border-yellow-400/25 text-[11px] text-yellow-300">
-                      <FileText className="w-3.5 h-3.5 shrink-0 mt-0.5 text-yellow-400" />
-                      <span className="line-clamp-2">{order.notes}</span>
+                    <div className="mt-3 flex items-end justify-between gap-3">
+                      <div className="min-w-0 text-[13px] text-ink-3">
+                        <p className="truncate">
+                          <span className="font-medium text-ink-2">
+                            {totalUnits} unité{totalUnits > 1 ? "s" : ""}
+                          </span>
+                          {firstItem && (
+                            <>
+                              {" · "}
+                              {firstItem.packName || firstItem.product?.name}
+                              {order.items.length > 1 && ` (+${order.items.length - 1})`}
+                            </>
+                          )}
+                        </p>
+                        {(order.quartier || order.customerCity) && (
+                          <p className="mt-1 flex items-center gap-1 truncate">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-4" aria-hidden="true" />
+                            <span className="truncate">{[order.quartier, order.customerCity].filter(Boolean).join(", ")}</span>
+                          </p>
+                        )}
+                      </div>
+                      <p className="shrink-0 font-mono text-[17px] font-bold text-ink">{formatXOF(order.totalAmount)}</p>
                     </div>
-                  )}
 
-                  {/* Contact & Location Info */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {/* Call button */}
+                    {order.notes && (
+                      <p className="mt-3 flex items-start gap-2 rounded-xl bg-yellow-400/10 px-3 py-2 text-[13px] text-yellow-400">
+                        <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="line-clamp-2">{order.notes}</span>
+                      </p>
+                    )}
+                  </Link>
+
+                  <div className="flex items-center gap-2 border-t border-line-soft px-3 py-2.5">
                     <a
                       href={`tel:${order.customerPhone}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20 active:scale-95 transition-all"
+                      className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-bg-elev-2 text-[14px] font-semibold text-ink active:scale-[0.98]"
                     >
-                      <Phone className="w-3 h-3" />
-                      <span>{order.customerPhone}</span>
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                      Appeler
                     </a>
-
-                    {/* WhatsApp button */}
-                    {cleanPhone && (
+                    {waPhone && (
                       <a
-                        href={`https://wa.me/${cleanPhone}`}
+                        href={`https://wa.me/${waPhone}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 active:scale-95 transition-all shadow-sm"
-                        title="Ouvrir WhatsApp (+229)"
+                        className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500/12 text-[14px] font-semibold text-emerald-400 active:scale-[0.98]"
                       >
-                        <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>WhatsApp</span>
+                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                        WhatsApp
                       </a>
                     )}
-
-                    {order.quartier && (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-ink-3 bg-bg-elev px-2 py-1 rounded-lg border border-line-soft">
-                        <MapPin className="w-3 h-3 text-ink-4" />
-                        <span className="truncate max-w-[150px]">{order.quartier}</span>
+                    {!isDeliveryUser && (
+                      <span
+                        className={cn(
+                          "inline-flex h-11 max-w-[38%] items-center gap-1.5 truncate rounded-xl px-2.5 text-xs font-medium",
+                          order.assignedToId ? "text-emerald-400" : "text-ink-4"
+                        )}
+                        title={order.assignedToId ? agentMap.get(order.assignedToId) || "Livreur" : "Aucun livreur assigné"}
+                      >
+                        <Truck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{order.assignedToId ? agentMap.get(order.assignedToId) || "Livreur" : "—"}</span>
                       </span>
                     )}
                   </div>
-
-                  {/* Product items summary */}
-                  <div className="text-xs text-ink-3 bg-bg-elev-2/50 rounded-xl p-2.5 border border-line-soft flex items-center justify-between gap-2">
-                    <div className="truncate">
-                      <span className="font-semibold text-ink">
-                        {totalUnits} unité{totalUnits > 1 ? "s" : ""}
-                      </span>
-                      {order.items[0] && (
-                        <span className="text-ink-4 ml-1.5">
-                          · {order.items[0].packName || order.items[0].product?.name}
-                          {order.items.length > 1 && ` (+${order.items.length - 1})`}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Bottom row: Total + Date + Link */}
-                  <div className="flex items-center justify-between pt-1 border-t border-line-soft">
-                    <div>
-                      <p className="font-mono text-base font-bold text-ink">
-                        {formatXOF(order.totalAmount)}
-                      </p>
-                      <p className="text-[10px] text-ink-4">{formatDate(order.createdAt)}</p>
-                    </div>
-
-                    <Link
-                      href={`/orders/${order.id}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent bg-accent/10 hover:bg-accent/20 border border-accent/20 px-3 py-1.5 rounded-xl transition-colors active:scale-95"
-                    >
-                      <span>Détails</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
 
-          {/* Desktop/Tablet Table View (visible on >= md) */}
-          <div className="hidden md:block rounded-2xl border border-line bg-bg-elev/30 overflow-hidden">
+          {/* Tablette / desktop : tableau */}
+          <div className="hidden overflow-hidden rounded-2xl border border-line bg-bg-elev shadow-card md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead>
+                <thead className="sticky top-0 bg-bg-elev">
                   <tr className="border-b border-line">
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
-                      Client
-                    </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
-                      Statut
-                    </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
-                      Montant
-                    </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
-                      Produits
-                    </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
-                      Livreur
-                    </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
-                      Date
-                    </th>
-                    <th className="text-right px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
-                      Action
-                    </th>
+                    {["Client", "Statut", "Montant", "Produits", "Livreur", "Date", ""].map((h, i) => (
+                      <th
+                        key={h || i}
+                        scope="col"
+                        className={cn(
+                          "whitespace-nowrap px-4 py-3 text-xs font-medium text-ink-4",
+                          i === 2 ? "text-right" : "text-left"
+                        )}
+                      >
+                        {h || <span className="sr-only">Actions</span>}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {orders.map((order) => {
-                    const cleanPhone = formatWhatsAppPhone(order.customerPhone);
+                    const waPhone = formatWhatsAppPhone(order.customerPhone);
+                    const totalUnits = order.items.reduce((sum, item) => sum + (item.unitsCount || item.quantity), 0);
                     return (
-                      <tr
-                        key={order.id}
-                        className="border-b border-line-soft last:border-0 hover:bg-bg-elev/50 transition-colors"
-                      >
-                        {/* Client */}
-                        <td className="px-4 py-3 min-w-[210px]">
-                          <div>
-                            <p className="font-medium text-ink">{order.customerName}</p>
-                            <div className="flex items-center gap-2 mt-1">
+                      <tr key={order.id} className="group border-b border-line-soft last:border-0 hover:bg-bg-elev-2/60">
+                        <td className="min-w-[230px] px-4 py-3">
+                          <Link href={`/orders/${order.id}`} className="font-semibold text-ink hover:text-accent">
+                            {order.customerName}
+                          </Link>
+                          <div className="mt-1 flex items-center gap-2">
+                            <a
+                              href={`tel:${order.customerPhone}`}
+                              className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[13px] text-ink-3 hover:text-ink"
+                            >
+                              <Phone className="h-3 w-3 shrink-0 text-ink-4" aria-hidden="true" />
+                              {order.customerPhone}
+                            </a>
+                            {waPhone && (
                               <a
-                                href={`tel:${order.customerPhone}`}
-                                className="text-[12px] text-ink-3 hover:text-ink flex items-center gap-1 whitespace-nowrap transition-colors"
+                                href={`https://wa.me/${waPhone}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-6 items-center gap-1 rounded-md bg-emerald-500/12 px-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20"
+                                aria-label={`WhatsApp ${order.customerName}`}
                               >
-                                <Phone className="w-3 h-3 shrink-0 text-ink-4" />
-                                {order.customerPhone}
+                                <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                                WhatsApp
                               </a>
-                              {cleanPhone && (
-                                <a
-                                  href={`https://wa.me/${cleanPhone}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all shadow-sm"
-                                  title="Contacter sur WhatsApp (+229)"
-                                >
-                                  <MessageCircle className="w-3 h-3" />
-                                  <span>WhatsApp</span>
-                                </a>
-                              )}
-                            </div>
-                            {order.notes && (
-                              <p className="text-[11px] text-yellow-400/90 flex items-center gap-1 mt-1 truncate max-w-[230px]" title={order.notes}>
-                                <FileText className="w-3 h-3 shrink-0 text-yellow-400" />
-                                <span className="truncate">{order.notes}</span>
-                              </p>
-                            )}
-                            {order.quartier && (
-                              <span className="text-[11px] text-ink-4 block mt-0.5 truncate max-w-[220px]">
-                                📍 {order.quartier}
-                              </span>
                             )}
                           </div>
+                          {(order.quartier || order.notes) && (
+                            <p className="mt-1 max-w-[260px] truncate text-xs text-ink-4" title={order.notes || order.quartier || undefined}>
+                              {order.notes ? (
+                                <span className="text-yellow-400">
+                                  <StickyNote className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden="true" />
+                                  {order.notes}
+                                </span>
+                              ) : (
+                                <>
+                                  <MapPin className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden="true" />
+                                  {order.quartier}
+                                </>
+                              )}
+                            </p>
+                          )}
                         </td>
-
-                      {/* Statut */}
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <StatusBadge status={order.status} />
-                      </td>
-
-                      {/* Montant */}
-                      <td className="px-4 py-3 font-mono text-ink font-medium whitespace-nowrap">
-                        {formatXOF(order.totalAmount)}
-                      </td>
-
-                      {/* Produits */}
-                      <td className="px-4 py-3 text-ink-3 text-[12px] whitespace-nowrap">
-                        {order.items.reduce((sum, item) => sum + (item.unitsCount || item.quantity), 0)} unité{order.items.reduce((sum, item) => sum + (item.unitsCount || item.quantity), 0) > 1 ? "s" : ""}
-                        {order.items[0] && (
-                          <p className="text-ink-4 truncate max-w-[160px]">
-                            {order.items[0].packName || order.items[0].product?.name}
-                            {order.items.length > 1 && ` +${order.items.length - 1}`}
-                          </p>
-                        )}
-                      </td>
-
-                      {/* Livreur */}
-                      <td className="px-4 py-3 text-[12px] whitespace-nowrap">
-                        {order.assignedToId ? (
-                          <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20">
-                            <Truck className="w-3.5 h-3.5" />
-                            <span className="truncate max-w-[130px]">{agentMap.get(order.assignedToId) || "Livreur"}</span>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <StatusBadge status={order.status} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-semibold text-ink">
+                          {formatXOF(order.totalAmount)}
+                        </td>
+                        <td className="px-4 py-3 text-[13px] text-ink-3">
+                          <span className="font-medium text-ink-2">
+                            {totalUnits} unité{totalUnits > 1 ? "s" : ""}
                           </span>
-                        ) : (
-                          <span className="text-ink-4 text-[11px] italic bg-bg-elev/50 px-2 py-0.5 rounded-md border border-line-soft">
-                            Non assigné
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Date */}
-                      <td className="px-4 py-3 text-ink-3 text-[12px] whitespace-nowrap">
-                        {formatDate(order.createdAt)}
-                      </td>
-
-                      {/* Action */}
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <Link
-                          href={`/orders/${order.id}`}
-                          className="inline-flex items-center gap-1 text-[12px] text-ink-3 hover:text-ink transition-colors font-medium px-2 py-1 rounded-md hover:bg-bg-elev"
-                        >
-                          Voir →
-                        </Link>
-                      </td>
-                    </tr>
+                          {order.items[0] && (
+                            <p className="max-w-[180px] truncate text-ink-4">
+                              {order.items[0].packName || order.items[0].product?.name}
+                              {order.items.length > 1 && ` +${order.items.length - 1}`}
+                            </p>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-[13px]">
+                          {order.assignedToId ? (
+                            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400">
+                              <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span className="max-w-[140px] truncate">{agentMap.get(order.assignedToId) || "Livreur"}</span>
+                            </span>
+                          ) : (
+                            <span className="text-ink-4">Non assigné</span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-[13px] text-ink-3">{formatDate(order.createdAt)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <Link
+                            href={`/orders/${order.id}`}
+                            className="inline-flex h-8 items-center gap-0.5 rounded-lg px-2 text-[13px] font-medium text-ink-3 hover:bg-bg-elev-2 hover:text-ink"
+                            aria-label={`Ouvrir la commande de ${order.customerName}`}
+                          >
+                            Ouvrir
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
                     );
                   })}
                 </tbody>

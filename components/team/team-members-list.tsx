@@ -235,7 +235,7 @@ export function TeamMembersList({
               )}
             >
               <span>{tab.label}</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-md bg-bg-elev-2 text-ink-3">
+              <span className="text-[11px] font-mono px-1.5 py-0.2 rounded-md bg-bg-elev-2 text-ink-3">
                 {count}
               </span>
             </button>
@@ -274,20 +274,20 @@ export function TeamMembersList({
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-line bg-bg-elev/50">
-                  <th className="px-4 py-3 text-[10px] uppercase tracking-wider font-mono text-ink-4 font-medium">
+                  <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-mono text-ink-4 font-medium">
                     Collaborateur
                   </th>
-                  <th className="px-4 py-3 text-[10px] uppercase tracking-wider font-mono text-ink-4 font-medium">
+                  <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-mono text-ink-4 font-medium">
                     Contact & WhatsApp
                   </th>
-                  <th className="px-4 py-3 text-[10px] uppercase tracking-wider font-mono text-ink-4 font-medium">
+                  <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-mono text-ink-4 font-medium">
                     Rôle
                   </th>
-                  <th className="px-4 py-3 text-[10px] uppercase tracking-wider font-mono text-ink-4 font-medium hidden md:table-cell">
+                  <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-mono text-ink-4 font-medium hidden md:table-cell">
                     Adhésion
                   </th>
                   {isAdmin && (
-                    <th className="px-4 py-3 text-[10px] uppercase tracking-wider font-mono text-ink-4 font-medium text-right">
+                    <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-mono text-ink-4 font-medium text-right">
                       Actions
                     </th>
                   )}
@@ -315,7 +315,7 @@ export function TeamMembersList({
                           {/* Avatar */}
                           <div
                             className={cn(
-                              "w-8 h-8 rounded-full flex items-center justify-center font-bold text-[11px] select-none border shrink-0",
+                              "w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs select-none border shrink-0",
                               member.role === "ADMIN"
                                 ? "bg-yellow-500/15 border-yellow-500/30 text-yellow-400"
                                 : member.role === "STAFF"
@@ -331,12 +331,12 @@ export function TeamMembersList({
                                 {member.user.name || "Sans nom"}
                               </span>
                               {isSelf && (
-                                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-accent/15 text-accent border border-accent/25">
+                                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-accent/15 text-accent border border-accent/25">
                                   Vous
                                 </span>
                               )}
                             </div>
-                            <span className="text-ink-4 text-[11px] block truncate">
+                            <span className="text-ink-4 text-xs block truncate">
                               {member.user.email}
                             </span>
                           </div>
@@ -347,7 +347,7 @@ export function TeamMembersList({
                       <td className="px-4 py-3.5">
                         {member.user.phone ? (
                           <div className="flex items-center gap-2">
-                            <span className="text-ink-2 font-mono text-[11px]">
+                            <span className="text-ink-2 font-mono text-xs">
                               {member.user.phone}
                             </span>
                             <div className="flex items-center gap-1">
@@ -374,7 +374,7 @@ export function TeamMembersList({
                             </div>
                           </div>
                         ) : (
-                          <span className="text-ink-4 italic text-[11px]">
+                          <span className="text-ink-4 italic text-xs">
                             Aucun numéro
                           </span>
                         )}
@@ -399,13 +399,13 @@ export function TeamMembersList({
                                   "opacity-70 cursor-not-allowed"
                               )}
                             >
-                              <option value="ADMIN" className="bg-[#121214] text-yellow-400">
+                              <option value="ADMIN" className="bg-surface text-yellow-400">
                                 Admin (Accès total)
                               </option>
-                              <option value="STAFF" className="bg-[#121214] text-blue-400">
+                              <option value="STAFF" className="bg-surface text-blue-400">
                                 Staff (Opérations)
                               </option>
-                              <option value="DELIVERY" className="bg-[#121214] text-emerald-400">
+                              <option value="DELIVERY" className="bg-surface text-emerald-400">
                                 Livreur (Livraisons)
                               </option>
                             </select>
@@ -414,7 +414,7 @@ export function TeamMembersList({
                         ) : (
                           <span
                             className={cn(
-                              "inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-md border",
+                              "inline-flex items-center gap-1.5 text-xs font-medium px-2 py-1 rounded-md border",
                               roleConfig.bg,
                               roleConfig.color,
                               roleConfig.border
@@ -425,14 +425,14 @@ export function TeamMembersList({
                           </span>
                         )}
                         {isLastAdmin && (
-                          <p className="text-[10px] text-ink-4 mt-1 font-mono">
+                          <p className="text-[11px] text-ink-4 mt-1 font-mono">
                             Dernier administrateur
                           </p>
                         )}
                       </td>
 
                       {/* Adhésion */}
-                      <td className="px-4 py-3.5 text-ink-3 hidden md:table-cell text-[11px]">
+                      <td className="px-4 py-3.5 text-ink-3 hidden md:table-cell text-xs">
                         {formatDate(member.createdAt)}
                       </td>
 

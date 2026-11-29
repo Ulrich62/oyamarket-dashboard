@@ -771,7 +771,7 @@ export function ProductForm({ product }: ProductFormProps) {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="sm:col-span-2">
-                        <label className="text-[10px] uppercase text-ink-3 font-mono">Nom du pack</label>
+                        <label className="text-[11px] uppercase text-ink-3 font-mono">Nom du pack</label>
                         <input
                           type="text"
                           value={p.name}
@@ -785,7 +785,7 @@ export function ProductForm({ product }: ProductFormProps) {
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] uppercase text-ink-3 font-mono">Badge promotionnel</label>
+                        <label className="text-[11px] uppercase text-ink-3 font-mono">Badge promotionnel</label>
                         <input
                           type="text"
                           value={p.badge || ""}
@@ -801,7 +801,7 @@ export function ProductForm({ product }: ProductFormProps) {
                     </div>
 
                     <div>
-                      <label className="text-[10px] uppercase text-ink-3 font-mono">
+                      <label className="text-[11px] uppercase text-ink-3 font-mono">
                         Sous-titre / Accroche du pack (texte affiché sous le nom sur le shop)
                       </label>
                       <input
@@ -819,7 +819,7 @@ export function ProductForm({ product }: ProductFormProps) {
 
                     <div className="grid grid-cols-3 gap-3">
                       <div>
-                        <label className="text-[10px] uppercase text-ink-3 font-mono">Articles inclus (Unités)</label>
+                        <label className="text-[11px] uppercase text-ink-3 font-mono">Articles inclus (Unités)</label>
                         <input
                           type="number"
                           min={1}
@@ -833,7 +833,7 @@ export function ProductForm({ product }: ProductFormProps) {
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] uppercase text-ink-3 font-mono">Prix Total Pack (FCFA)</label>
+                        <label className="text-[11px] uppercase text-ink-3 font-mono">Prix Total Pack (FCFA)</label>
                         <input
                           type="number"
                           min={0}
@@ -847,7 +847,7 @@ export function ProductForm({ product }: ProductFormProps) {
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] uppercase text-ink-3 font-mono">Prix Barré Total (FCFA)</label>
+                        <label className="text-[11px] uppercase text-ink-3 font-mono">Prix Barré Total (FCFA)</label>
                         <input
                           type="number"
                           min={0}
@@ -863,7 +863,7 @@ export function ProductForm({ product }: ProductFormProps) {
                     </div>
 
                     {/* Indicateurs calculés en direct */}
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line/50 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line/50 text-xs">
                       <span className="bg-bg-elev px-2 py-0.5 rounded text-ink-2 font-mono">
                         Prix unitaire : <strong className="text-ink">{unitPriceCalculated.toLocaleString("fr-FR")} FCFA</strong> / unité
                       </span>
@@ -946,7 +946,7 @@ export function ProductForm({ product }: ProductFormProps) {
                               <button
                                 type="button"
                                 onClick={() => handleGeneratePoster(idx)}
-                                className="text-[11px] text-purple-400 hover:text-purple-300 hover:underline cursor-pointer"
+                                className="text-xs text-purple-400 hover:text-purple-300 hover:underline cursor-pointer"
                               >
                                 Auto-générer poster
                               </button>
@@ -1320,7 +1320,7 @@ export function ProductForm({ product }: ProductFormProps) {
                   </button>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="text-[10px] uppercase text-ink-3 font-mono">Nom du client</label>
+                      <label className="text-[11px] uppercase text-ink-3 font-mono">Nom du client</label>
                       <input
                         type="text"
                         value={r.name}
@@ -1333,7 +1333,7 @@ export function ProductForm({ product }: ProductFormProps) {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] uppercase text-ink-3 font-mono">Ville (Bénin)</label>
+                      <label className="text-[11px] uppercase text-ink-3 font-mono">Ville (Bénin)</label>
                       <input
                         type="text"
                         value={r.city}
@@ -1346,7 +1346,7 @@ export function ProductForm({ product }: ProductFormProps) {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] uppercase text-ink-3 font-mono">URL Avatar</label>
+                      <label className="text-[11px] uppercase text-ink-3 font-mono">URL Avatar</label>
                       <input
                         type="text"
                         value={r.avatar}
@@ -1361,7 +1361,7 @@ export function ProductForm({ product }: ProductFormProps) {
                     </div>
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase text-ink-3 font-mono">Commentaire</label>
+                    <label className="text-[11px] uppercase text-ink-3 font-mono">Commentaire</label>
                     <textarea
                       rows={2}
                       value={r.text}
@@ -1580,7 +1580,7 @@ export function ProductForm({ product }: ProductFormProps) {
 
             {/* Image Preview */}
             <div className="pt-2">
-              <label className="text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono block mb-2">
+              <label className="text-xs text-ink-3 block mb-2 font-medium">
                 Image Produit
               </label>
               {imageUrl ? (
@@ -1659,7 +1659,7 @@ export function ProductForm({ product }: ProductFormProps) {
                 <h2 className="text-sm font-semibold text-ink">Mise en avant Accueil</h2>
               </div>
               {isFeatured && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-full">
                   En vedette
                 </span>
               )}
@@ -1697,7 +1697,7 @@ export function ProductForm({ product }: ProductFormProps) {
 
             {isFeatured && (
               <div className="pt-2 border-t border-line/60 flex flex-col gap-1.5">
-                <label className="text-[10px] uppercase tracking-[0.14em] text-ink-3 font-mono">
+                <label className="text-xs text-ink-3 font-medium">
                   Ordre d&apos;affichage (priorité)
                 </label>
                 <input
@@ -1708,7 +1708,7 @@ export function ProductForm({ product }: ProductFormProps) {
                   className="w-full bg-bg border border-line rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-accent"
                   placeholder="0 (premier), 1, 2..."
                 />
-                <span className="text-[11px] text-ink-4">
+                <span className="text-xs text-ink-4">
                   0 = premier affiché, 1 = deuxième, etc.
                 </span>
               </div>

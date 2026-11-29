@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "oyamarket-dashboard",
     display: "standalone",
     orientation: "any",
-    background_color: "#0a0a0a",
-    theme_color: "#0a0a0a",
+    background_color: "#f5f6f4",
+    theme_color: "#0a7f47",
     icons: [
       {
         src: "/icon-192.png",

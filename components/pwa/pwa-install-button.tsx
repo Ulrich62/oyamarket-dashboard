@@ -50,7 +50,7 @@ export function PwaInstallButton() {
     return (
       <div
         title="Application installée et active en mode autonome sur cet appareil"
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 select-none cursor-default"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 select-none cursor-default"
       >
         <CheckCircle className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
         <span className="hidden sm:inline font-semibold">App Active</span>
@@ -104,7 +104,7 @@ export function PwaInstallButton() {
             className="fixed inset-0"
             onClick={() => setShowIosGuide(false)}
           />
-          <div className="relative z-10 bg-[#121214] border border-line rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+          <div className="relative z-10 bg-surface border border-line rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
             <button
               onClick={() => setShowIosGuide(false)}
               className="absolute top-4 right-4 text-ink-3 hover:text-ink transition-colors p-1"
@@ -119,13 +119,13 @@ export function PwaInstallButton() {
               </div>
               <div>
                 <h4 className="text-sm font-bold text-ink">Installer sur iPhone / iPad</h4>
-                <p className="text-[11px] text-ink-3">Recevez les alertes commandes en direct</p>
+                <p className="text-xs text-ink-3">Recevez les alertes commandes en direct</p>
               </div>
             </div>
 
             <div className="space-y-2.5 text-xs text-ink-2 bg-bg-elev-2/50 p-3.5 rounded-xl border border-line-soft">
               <div className="flex items-start gap-2">
-                <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[10px] font-bold text-ink shrink-0">
+                <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[11px] font-bold text-ink shrink-0">
                   1
                 </span>
                 <p>
@@ -134,7 +134,7 @@ export function PwaInstallButton() {
                 </p>
               </div>
               <div className="flex items-start gap-2">
-                <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[10px] font-bold text-ink shrink-0">
+                <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[11px] font-bold text-ink shrink-0">
                   2
                 </span>
                 <p>
@@ -142,7 +142,7 @@ export function PwaInstallButton() {
                 </p>
               </div>
               <div className="flex items-start gap-2">
-                <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[10px] font-bold text-ink shrink-0">
+                <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[11px] font-bold text-ink shrink-0">
                   3
                 </span>
                 <p>Lancez l'application depuis votre écran d'accueil et profitez des alertes push !</p>
@@ -167,7 +167,7 @@ export function PwaInstallButton() {
             className="fixed inset-0"
             onClick={() => setShowDesktopGuide(false)}
           />
-          <div className="relative z-10 bg-[#121214] border border-line rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="relative z-10 bg-surface border border-line rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setShowDesktopGuide(false)}
               className="absolute top-4 right-4 text-ink-3 hover:text-ink transition-colors p-1"
@@ -218,12 +218,12 @@ export function PwaInstallButton() {
             )}
 
             <div className="space-y-3 text-xs text-ink-2 bg-bg-elev-2/50 p-4 rounded-xl border border-line-soft">
-              <div className="font-bold text-ink flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-emerald-400">
+              <div className="font-bold text-ink flex items-center gap-1.5 text-xs uppercase tracking-wider text-emerald-400">
                 <span>Méthode Google Chrome / Brave / Edge</span>
               </div>
               <div className="space-y-2.5 pl-1">
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[10px] font-bold text-ink shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[11px] font-bold text-ink shrink-0">
                     A
                   </span>
                   <p>
@@ -231,7 +231,7 @@ export function PwaInstallButton() {
                   </p>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[10px] font-bold text-ink shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[11px] font-bold text-ink shrink-0">
                     B
                   </span>
                   <p>
@@ -242,12 +242,12 @@ export function PwaInstallButton() {
 
               {isMac && (
                 <>
-                  <div className="pt-2 border-t border-line-soft font-bold text-ink flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-indigo-400">
+                  <div className="pt-2 border-t border-line-soft font-bold text-ink flex items-center gap-1.5 text-xs uppercase tracking-wider text-indigo-400">
                     <span>Méthode Safari sur Mac</span>
                   </div>
                   <div className="space-y-2 pl-1">
                     <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[10px] font-bold text-ink shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[11px] font-bold text-ink shrink-0">
                         1
                       </span>
                       <p>
@@ -255,7 +255,7 @@ export function PwaInstallButton() {
                       </p>
                     </div>
                     <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[10px] font-bold text-ink shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-bg border border-line flex items-center justify-center text-[11px] font-bold text-ink shrink-0">
                         2
                       </span>
                       <p>

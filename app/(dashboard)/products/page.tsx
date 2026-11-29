@@ -35,7 +35,7 @@ export default async function ProductsPage() {
           <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-semibold text-ink tracking-tight">Catalogue</h1>
             {featuredCount > 0 && (
-              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 sm:px-2.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 sm:px-2.5 py-0.5 rounded-full">
                 <Star className="w-3 h-3 fill-amber-400" />
                 {featuredCount} en vedette
               </span>
@@ -120,18 +120,18 @@ export default async function ProductsPage() {
 
                       <div className="flex items-center gap-2 mt-1">
                         {product.isActive ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-green-400 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-green-400 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded-full">
                             <ToggleRight className="w-3 h-3" />
                             Actif
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ink-4 bg-bg-elev border border-line px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-4 bg-bg-elev border border-line px-2 py-0.5 rounded-full">
                             <ToggleLeft className="w-3 h-3" />
                             Brouillon
                           </span>
                         )}
                         {product.category && (
-                          <span className="text-[11px] text-ink-4 truncate">
+                          <span className="text-xs text-ink-4 truncate">
                             · {product.category}
                           </span>
                         )}
@@ -142,7 +142,7 @@ export default async function ProductsPage() {
                   {/* Pricing & Margin info */}
                   <div className="grid grid-cols-2 gap-2 bg-bg-elev-2/40 p-2.5 rounded-xl border border-line-soft text-xs">
                     <div>
-                      <span className="text-[10px] uppercase font-mono text-ink-4 block">
+                      <span className="text-[11px] uppercase font-mono text-ink-4 block">
                         Prix vente
                       </span>
                       <span className="font-mono font-bold text-ink text-[13px]">
@@ -151,7 +151,7 @@ export default async function ProductsPage() {
                     </div>
 
                     <div>
-                      <span className="text-[10px] uppercase font-mono text-ink-4 block">
+                      <span className="text-[11px] uppercase font-mono text-ink-4 block">
                         Marge nette
                       </span>
                       {margin != null ? (
@@ -206,25 +206,25 @@ export default async function ProductsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-line">
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
+                    <th className="text-left px-4 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">
                       Produit
                     </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
+                    <th className="text-left px-4 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">
                       Prix de vente
                     </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
+                    <th className="text-left px-4 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">
                       Coût d'achat
                     </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
+                    <th className="text-left px-4 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">
                       Marge
                     </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
+                    <th className="text-left px-4 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">
                       Statut
                     </th>
-                    <th className="text-left px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
+                    <th className="text-left px-4 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">
                       Accueil (Best-seller)
                     </th>
-                    <th className="text-right px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-ink-4 font-mono font-medium whitespace-nowrap">
+                    <th className="text-right px-4 py-3 text-xs text-ink-4 font-medium whitespace-nowrap">
                       Actions
                     </th>
                   </tr>
@@ -299,12 +299,12 @@ export default async function ProductsPage() {
                         {/* Statut */}
                         <td className="px-4 py-3 whitespace-nowrap">
                           {product.isActive ? (
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-green-400">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-green-400">
                               <ToggleRight className="w-4 h-4" />
                               Actif
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-4">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-4">
                               <ToggleLeft className="w-4 h-4" />
                               Brouillon
                             </span>
